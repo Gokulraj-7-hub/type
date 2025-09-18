@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
 import { useApp } from '@/hooks/use-app';
 import { LanguageSwitcher } from '../shared/language-switcher';
+import Link from 'next/link';
 
 export function SettingsClient() {
   const { t } = useTranslation();
@@ -91,7 +92,11 @@ export function SettingsClient() {
           <CardContent>
             {role === 'teacher' ? (
               <div className="space-y-4">
-                <Button>{t('manageClassesStudents')}</Button>
+                <Button asChild>
+                  <Link href="/dashboard/settings/students">
+                    {t('manageClassesStudents')}
+                  </Link>
+                </Button>
               </div>
             ) : (
               <div className="space-y-4">
