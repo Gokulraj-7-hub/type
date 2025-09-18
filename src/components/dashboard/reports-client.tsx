@@ -31,6 +31,8 @@ import { Download } from 'lucide-react';
 import { GenerateInsights } from './generate-insights';
 import dynamic from 'next/dynamic';
 import { ChartCardSkeleton } from '../shared/chart-card';
+import { downloadCSV } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 const AttendanceTrendChart = dynamic(() => import('./charts/attendance-trend-chart').then(mod => mod.AttendanceTrendChart), { ssr: false, loading: () => <ChartCardSkeleton /> });
 const DistrictAttendanceChart = dynamic(() => import('./charts/district-attendance-chart').then(mod => mod.DistrictAttendanceChart), { ssr: false, loading: () => <ChartCardSkeleton /> });
@@ -38,6 +40,18 @@ const DistrictAttendanceChart = dynamic(() => import('./charts/district-attendan
 
 function TeacherReports() {
   const { t } = useTranslation();
+  const { toast } = useToast();
+
+  const handleExportCSV = () => {
+    downloadCSV(students, 'student-attendance');
+    toast({ title: 'Export Successful', description: 'Student attendance data has been exported as CSV.' });
+  };
+
+  const handleExportExcel = () => {
+    // This is a placeholder. You would need a library like 'xlsx' to implement this.
+    toast({ title: 'Coming Soon', description: 'Excel export functionality is not yet available.' });
+  }
+
   return (
     <div className="space-y-6">
       <Card>
@@ -87,8 +101,8 @@ function TeacherReports() {
           <div className="flex justify-between items-center">
              <CardDescription>Detailed attendance records for each student.</CardDescription>
              <div className="flex gap-2">
-              <Button variant="outline" size="sm"><Download className="mr-2 h-4 w-4" />{t('exportCSV')}</Button>
-              <Button variant="outline" size="sm"><Download className="mr-2 h-4 w-4" />{t('exportExcel')}</Button>
+              <Button variant="outline" size="sm" onClick={handleExportCSV}><Download className="mr-2 h-4 w-4" />{t('exportCSV')}</Button>
+              <Button variant="outline" size="sm" onClick={handleExportExcel}><Download className="mr-2 h-4 w-4" />{t('exportExcel')}</Button>
              </div>
           </div>
         </CardHeader>
@@ -121,6 +135,18 @@ function TeacherReports() {
 
 function AdminReports() {
     const { t } = useTranslation();
+    const { toast } = useToast();
+    
+    const handleExportCSV = () => {
+        downloadCSV(districtAttendance, 'district-attendance');
+        toast({ title: 'Export Successful', description: 'District attendance data has been exported as CSV.' });
+    };
+
+    const handleExportExcel = () => {
+        // This is a placeholder. You would need a library like 'xlsx' to implement this.
+        toast({ title: 'Coming Soon', description: 'Excel export functionality is not yet available.' });
+    }
+
     return (
       <div className="space-y-6">
         <Card>
@@ -156,8 +182,8 @@ function AdminReports() {
           <div className="flex justify-between items-center">
              <CardDescription>Export aggregated attendance data for all schools and districts.</CardDescription>
              <div className="flex gap-2">
-              <Button variant="outline" size="sm"><Download className="mr-2 h-4 w-4" />{t('exportCSV')}</Button>
-              <Button variant="outline" size="sm"><Download className="mr-2 h-4 w-4" />{t('exportExcel')}</Button>
+              <Button variant="outline" size="sm" onClick={handleExportCSV}><Download className="mr-2 h-4 w-4" />{t('exportCSV')}</Button>
+              <Button variant="outline" size="sm" onClick={handleExportExcel}><Download className="mr-2 h-4 w-4" />{t('exportExcel')}</Button>
              </div>
           </div>
         </CardHeader>
