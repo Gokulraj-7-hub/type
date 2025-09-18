@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { students as initialStudents } from '@/lib/data';
 import type { Student } from '@/lib/types';
 import { Camera, QrCode, WifiOff } from 'lucide-react';
@@ -29,9 +30,41 @@ import { useRouter } from 'next/navigation';
 export default function AttendancePage() {
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [isOffline, setIsOffline] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const { t } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
+
+  useEffect(() => {
+    const getCameraPermission = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to use this feature.',
+        });
+      }
+    };
+
+    getCameraPermission();
+
+    return () => {
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [toast]);
 
   const handleStatusChange = (studentId: string, checked: boolean) => {
     setStudents((prevStudents) =>
@@ -58,14 +91,14 @@ export default function AttendancePage() {
           <CardHeader>
             <CardTitle>{t('attendanceMarking')}</CardTitle>
             <CardDescription>
-              Scan faces or QR codes to mark attendance automatically.
+              The camera feed is now active for face detection.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="relative aspect-video w-full rounded-lg bg-secondary flex items-center justify-center">
-              <Camera className="h-16 w-16 text-muted-foreground" />
-              <div className="absolute inset-0 border-2 border-dashed border-primary rounded-lg m-8 flex items-center justify-center">
-                <p className="text-primary font-semibold">Face Detection Area</p>
+              <video ref={videoRef} className="w-full h-full object-cover rounded-lg" autoPlay muted playsInline />
+              <div className="absolute inset-0 border-2 border-dashed border-primary rounded-lg m-8 flex items-center justify-center pointer-events-none">
+                <p className="text-primary font-semibold bg-background/50 px-2 py-1 rounded">Face Detection Area</p>
               </div>
               {isOffline && (
                 <div className="absolute top-4 right-4 flex items-center gap-2 rounded-full bg-destructive px-3 py-1 text-xs text-destructive-foreground">
@@ -74,9 +107,18 @@ export default function AttendancePage() {
                 </div>
               )}
             </div>
+            {hasCameraPermission === false && (
+                <Alert variant="destructive" className="mt-4">
+                    <Camera className="h-4 w-4" />
+                    <AlertTitle>Camera Access Required</AlertTitle>
+                    <AlertDescription>
+                        Please allow camera access in your browser settings to use this feature.
+                    </AlertDescription>
+                </Alert>
+            )}
           </CardContent>
           <CardFooter className="flex gap-4">
-            <Button className="flex-1" size="lg">
+            <Button className="flex-1" size="lg" disabled={hasCameraPermission !== true}>
               <Camera className="mr-2 h-4 w-4" />
               {t('scanFace')}
             </Button>
