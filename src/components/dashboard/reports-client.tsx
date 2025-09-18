@@ -31,7 +31,7 @@ import { Download } from 'lucide-react';
 import { GenerateInsights } from './generate-insights';
 import dynamic from 'next/dynamic';
 import { ChartCardSkeleton } from '../shared/chart-card';
-import { downloadCSV } from '@/lib/utils';
+import { downloadCSV, downloadExcel } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
 const AttendanceTrendChart = dynamic(() => import('./charts/attendance-trend-chart').then(mod => mod.AttendanceTrendChart), { ssr: false, loading: () => <ChartCardSkeleton /> });
@@ -48,8 +48,8 @@ function TeacherReports() {
   };
 
   const handleExportExcel = () => {
-    // This is a placeholder. You would need a library like 'xlsx' to implement this.
-    toast({ title: 'Coming Soon', description: 'Excel export functionality is not yet available.' });
+    downloadExcel(students, 'student-attendance');
+    toast({ title: 'Export Successful', description: 'Student attendance data has been exported as Excel.' });
   }
 
   return (
@@ -143,8 +143,8 @@ function AdminReports() {
     };
 
     const handleExportExcel = () => {
-        // This is a placeholder. You would need a library like 'xlsx' to implement this.
-        toast({ title: 'Coming Soon', description: 'Excel export functionality is not yet available.' });
+      downloadExcel(districtAttendance, 'district-attendance');
+      toast({ title: 'Export Successful', description: 'District attendance data has been exported as Excel.' });
     }
 
     return (
