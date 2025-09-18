@@ -58,11 +58,11 @@ export function TeacherDashboard() {
             <h2 className="text-3xl font-bold">
                 Ready to take attendance?
             </h2>
-            <Link href="/dashboard/attendance" passHref>
-            <Button size="lg" className="mt-4">
-              {t('startAttendance')}
+            <Button size="lg" className="mt-4" asChild>
+              <Link href="/dashboard/attendance">
+                {t('startAttendance')}
+              </Link>
             </Button>
-          </Link>
         </CardContent>
       </Card>
       
