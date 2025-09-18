@@ -20,16 +20,16 @@ import {
 } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { students as initialStudents } from '@/lib/data';
 import type { Student } from '@/lib/types';
 import { Camera, QrCode, WifiOff, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/hooks/use-translation';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { identifyStudent } from '@/ai/flows/identify-student-flow';
+import { useApp } from '@/hooks/use-app';
 
 export default function AttendancePage() {
-  const [students, setStudents] = useState<Student[]>(initialStudents);
+  const { students, setStudents } = useApp();
   const [isOffline, setIsOffline] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
@@ -70,8 +70,8 @@ export default function AttendancePage() {
   }, [toast]);
 
   const handleStatusChange = (studentId: string, checked: boolean) => {
-    setStudents((prevStudents) =>
-      prevStudents.map((student) =>
+    setStudents(
+      students.map((student) =>
         student.id === studentId
           ? { ...student, status: checked ? 'present' : 'absent' }
           : student

@@ -9,14 +9,14 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { students as initialStudents } from '@/lib/data';
 import type { Student } from '@/lib/types';
 import { Camera, Loader2, UserPlus, Users } from 'lucide-react';
 import Image from 'next/image';
+import { useApp } from '@/hooks/use-app';
 
 
 export default function StudentManagementPage() {
-  const [students, setStudents] = useState<Student[]>(initialStudents);
+  const { students, addStudent } = useApp();
   const [newStudentName, setNewStudentName] = useState('');
   const [isCapturing, setIsCapturing] = useState(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -94,7 +94,7 @@ export default function StudentManagementPage() {
       // and store the URL. For this prototype, we'll just show we have the image.
     };
 
-    setStudents([...students, newStudent]);
+    addStudent(newStudent);
     setNewStudentName('');
     setCapturedImage(null);
 

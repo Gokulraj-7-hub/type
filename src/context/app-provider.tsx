@@ -1,8 +1,8 @@
-
 'use client';
 
-import type { UserRole } from '@/lib/types';
+import type { UserRole, Student } from '@/lib/types';
 import { createContext, useState, useMemo, type ReactNode } from 'react';
+import { students as initialStudents } from '@/lib/data';
 
 type Language = 'en' | 'pa';
 
@@ -11,6 +11,9 @@ interface AppContextType {
   setRole: (role: UserRole) => void;
   language: Language;
   setLanguage: (language: Language) => void;
+  students: Student[];
+  addStudent: (student: Student) => void;
+  setStudents: (students: Student[]) => void;
 }
 
 export const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -18,6 +21,11 @@ export const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<UserRole>('teacher');
   const [language, setLanguage] = useState<Language>('en');
+  const [students, setStudents] = useState<Student[]>(initialStudents);
+
+  const addStudent = (student: Student) => {
+    setStudents(prevStudents => [...prevStudents, student]);
+  }
 
   const contextValue = useMemo(
     () => ({
@@ -25,8 +33,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setRole,
       language,
       setLanguage,
+      students,
+      addStudent,
+      setStudents,
     }),
-    [role, language]
+    [role, language, students]
   );
 
   return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
