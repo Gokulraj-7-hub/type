@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import type { Student } from '@/lib/types';
 import { Camera, QrCode, WifiOff, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/hooks/use-translation';
 import { useToast } from '@/hooks/use-toast';
@@ -70,8 +69,8 @@ export default function AttendancePage() {
   }, [toast]);
 
   const handleStatusChange = (studentId: string, checked: boolean) => {
-    setStudents(
-      students.map((student) =>
+    setStudents((prevStudents) =>
+      prevStudents.map((student) =>
         student.id === studentId
           ? { ...student, status: checked ? 'present' : 'absent' }
           : student
@@ -105,7 +104,7 @@ export default function AttendancePage() {
     const photoDataUri = canvas.toDataURL('image/jpeg');
 
     try {
-      const studentList = students.map(s => ({ id: s.id, name: s.name }));
+      const studentList = students.map(s => ({ id: s.id, name: s.name, photos: s.photos }));
       const result = await identifyStudent({ photoDataUri, students: studentList });
 
       if (result.studentId && result.studentName) {

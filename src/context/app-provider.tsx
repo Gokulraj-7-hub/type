@@ -13,7 +13,7 @@ interface AppContextType {
   setLanguage: (language: Language) => void;
   students: Student[];
   addStudent: (student: Student) => void;
-  setStudents: (students: Student[]) => void;
+  setStudents: React.Dispatch<React.SetStateAction<Student[]>>;
 }
 
 export const AppContext = createContext<AppContextType | undefined>(undefined);

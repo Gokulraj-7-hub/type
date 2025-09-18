@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -10,20 +9,29 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import type { Student } from '@/lib/types';
-import { Camera, Loader2, UserPlus, Users } from 'lucide-react';
+import { Camera, Loader2, UserPlus, Users, ArrowLeft, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import { useApp } from '@/hooks/use-app';
 
+type CaptureStep = 'front' | 'left' | 'right' | 'done';
 
 export default function StudentManagementPage() {
   const { students, addStudent } = useApp();
   const [newStudentName, setNewStudentName] = useState('');
   const [isCapturing, setIsCapturing] = useState(false);
-  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [capturedImages, setCapturedImages] = useState<{ front?: string; left?: string; right?: string }>({});
+  const [captureStep, setCaptureStep] = useState<CaptureStep>('front');
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { toast } = useToast();
+
+  const stepInstructions = {
+    front: 'Look directly at the camera (Front View)',
+    left: 'Turn your head to your right (Left Profile)',
+    right: 'Turn your head to your left (Right Profile)',
+    done: 'All photos captured!',
+  };
 
   useEffect(() => {
     if (isCapturing) {
@@ -70,16 +78,29 @@ export default function StudentManagementPage() {
     
     context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
     const photoDataUri = canvas.toDataURL('image/jpeg');
-    setCapturedImage(photoDataUri);
-    setIsCapturing(false);
+
+    setCapturedImages(prev => ({ ...prev, [captureStep]: photoDataUri }));
+
+    if (captureStep === 'front') setCaptureStep('left');
+    else if (captureStep === 'left') setCaptureStep('right');
+    else if (captureStep === 'right') {
+        setCaptureStep('done');
+        setIsCapturing(false);
+    }
   };
 
+  const startCapture = () => {
+    setCapturedImages({});
+    setCaptureStep('front');
+    setIsCapturing(true);
+  }
+
   const handleRegisterStudent = () => {
-    if (!newStudentName.trim() || !capturedImage) {
+    if (!newStudentName.trim() || Object.keys(capturedImages).length < 3) {
       toast({
         variant: 'destructive',
         title: 'Registration Failed',
-        description: 'Please provide a name and capture a photo.',
+        description: 'Please provide a name and capture all three photos.',
       });
       return;
     }
@@ -87,22 +108,24 @@ export default function StudentManagementPage() {
     const newStudent: Student = {
       id: (students.length + 1).toString(),
       name: newStudentName,
+      photos: [capturedImages.front!, capturedImages.left!, capturedImages.right!],
       status: 'absent',
       attendance: 100,
       lastSeen: 'Not yet recorded',
-      // In a real application, you would save the image to a storage service
-      // and store the URL. For this prototype, we'll just show we have the image.
     };
 
     addStudent(newStudent);
     setNewStudentName('');
-    setCapturedImage(null);
+    setCapturedImages({});
+    setCaptureStep('front');
 
     toast({
       title: 'Student Registered',
-      description: `${newStudent.name} has been added to the class.`,
+      description: `${newStudent.name} has been added to the class with 3 reference photos.`,
     });
   };
+  
+  const allPhotosTaken = Object.keys(capturedImages).length === 3;
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -111,7 +134,7 @@ export default function StudentManagementPage() {
         <Card>
           <CardHeader>
             <CardTitle className='flex items-center gap-2'><UserPlus /> Register New Student</CardTitle>
-            <CardDescription>Capture a student's photo and enter their name to register them.</CardDescription>
+            <CardDescription>Capture three photos of a student (front, left, right) and enter their name to register.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -128,20 +151,25 @@ export default function StudentManagementPage() {
                  <div className="relative aspect-video w-full rounded-lg bg-secondary flex items-center justify-center">
                     <video ref={videoRef} className="w-full h-full object-cover rounded-lg" autoPlay muted playsInline />
                     <div className="absolute inset-0 border-2 border-dashed border-primary rounded-lg m-8 flex items-center justify-center pointer-events-none">
-                        <p className="text-primary font-semibold bg-background/50 px-2 py-1 rounded">Position face within the frame</p>
+                        <p className="text-primary font-semibold bg-background/50 px-2 py-1 rounded">{stepInstructions[captureStep]}</p>
                     </div>
                  </div>
-            ) : capturedImage ? (
+            ) : allPhotosTaken ? (
                 <div className='space-y-2'>
-                    <Label>Captured Photo</Label>
-                    <div className="relative aspect-video w-full rounded-lg bg-secondary flex items-center justify-center overflow-hidden">
-                        <Image src={capturedImage} alt="Captured student photo" layout='fill' objectFit='cover' />
+                    <Label>Captured Photos</Label>
+                    <div className="grid grid-cols-3 gap-4">
+                        {Object.entries(capturedImages).map(([key, src]) => (
+                            <div key={key} className="relative aspect-square w-full rounded-lg bg-secondary flex items-center justify-center overflow-hidden">
+                                <Image src={src} alt={`${key} view of student`} layout='fill' objectFit='cover' />
+                                <p className='absolute bottom-1 right-1 text-xs font-semibold bg-background/70 px-1 rounded capitalize'>{key}</p>
+                            </div>
+                        ))}
                     </div>
                 </div>
             ) : (
                 <div className="aspect-video w-full rounded-lg bg-secondary flex flex-col items-center justify-center text-muted-foreground">
                     <Camera className="h-16 w-16 mb-4" />
-                    <p>Photo will appear here</p>
+                    <p>Student photos will appear here after capture</p>
                 </div>
             )}
 
@@ -156,22 +184,31 @@ export default function StudentManagementPage() {
             )}
 
           </CardContent>
-          <CardFooter className="flex gap-4">
-            {isCapturing ? (
-                <Button className="flex-1" size="lg" onClick={handleCapture} disabled={hasCameraPermission !== true}>
-                    <Camera className="mr-2" />
-                    Capture Photo
+          <CardFooter className="flex flex-col gap-4">
+            <div className='w-full flex gap-4'>
+                {isCapturing ? (
+                    <Button className="flex-1" size="lg" onClick={handleCapture} disabled={hasCameraPermission !== true}>
+                        <Camera className="mr-2" />
+                        Capture {captureStep} Photo
+                    </Button>
+                ) : (
+                    <Button className="flex-1" size="lg" onClick={startCapture}>
+                        <Camera className="mr-2" />
+                        {allPhotosTaken ? 'Retake Photos' : 'Start Camera'}
+                    </Button>
+                )}
+                <Button className="flex-1" size="lg" variant="default" onClick={handleRegisterStudent} disabled={!allPhotosTaken || !newStudentName}>
+                  <UserPlus className="mr-2" />
+                  Register Student
                 </Button>
-            ) : (
-                <Button className="flex-1" size="lg" onClick={() => { setCapturedImage(null); setIsCapturing(true); }}>
-                    <Camera className="mr-2" />
-                    {capturedImage ? 'Retake Photo' : 'Start Camera'}
-                </Button>
-            )}
-            <Button className="flex-1" size="lg" variant="default" onClick={handleRegisterStudent} disabled={!capturedImage || !newStudentName}>
-              <UserPlus className="mr-2" />
-              Register Student
-            </Button>
+            </div>
+            
+            <div className="w-full h-2 bg-muted rounded-full overflow-hidden flex">
+                <div className={`h-full bg-primary transition-all duration-300 ${Object.keys(capturedImages).length >= 1 ? 'w-1/3' : 'w-0'}`} />
+                <div className={`h-full bg-primary transition-all duration-300 ${Object.keys(capturedImages).length >= 2 ? 'w-1/3' : 'w-0'}`} />
+                <div className={`h-full bg-primary transition-all duration-300 ${Object.keys(capturedImages).length >= 3 ? 'w-1/3' : 'w-0'}`} />
+            </div>
+
           </CardFooter>
         </Card>
       </div>
@@ -188,6 +225,7 @@ export default function StudentManagementPage() {
                 <TableRow>
                   <TableHead>ID</TableHead>
                   <TableHead>Name</TableHead>
+                  <TableHead className='text-right'>Photos</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -195,6 +233,7 @@ export default function StudentManagementPage() {
                   <TableRow key={student.id}>
                     <TableCell>{student.id}</TableCell>
                     <TableCell className="font-medium">{student.name}</TableCell>
+                    <TableCell className='text-right font-mono text-xs'>{student.photos.length}/3</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

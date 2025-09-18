@@ -1,14 +1,14 @@
 import type { Student, ClassInfo } from './types';
 
 export const students: Student[] = [
-  { id: '1', name: 'Aarav Sharma', status: 'present', attendance: 95, lastSeen: 'Today' },
-  { id: '2', name: 'Diya Patel', status: 'present', attendance: 98, lastSeen: 'Today' },
-  { id: '3', name: 'Karan Singh', status: 'absent', attendance: 82, lastSeen: 'Yesterday' },
-  { id: '4', name: 'Priya Kumar', status: 'present', attendance: 91, lastSeen: 'Today' },
-  { id: '5', name: 'Rohan Joshi', status: 'present', attendance: 88, lastSeen: 'Today' },
-  { id: '6', name: 'Saanvi Gupta', status: 'absent', attendance: 76, lastSeen: '2 days ago' },
-  { id: '7', name: 'Vivaan Reddy', status: 'present', attendance: 99, lastSeen: 'Today' },
-  { id: '8', name: 'Zara Khan', status: 'present', attendance: 93, lastSeen: 'Today' },
+  { id: '1', name: 'Aarav Sharma', photos: [], status: 'present', attendance: 95, lastSeen: 'Today' },
+  { id: '2', name: 'Diya Patel', photos: [], status: 'present', attendance: 98, lastSeen: 'Today' },
+  { id: '3', name: 'Karan Singh', photos: [], status: 'absent', attendance: 82, lastSeen: 'Yesterday' },
+  { id: '4', name: 'Priya Kumar', photos: [], status: 'present', attendance: 91, lastSeen: 'Today' },
+  { id: '5', name: 'Rohan Joshi', photos: [], status: 'present', attendance: 88, lastSeen: 'Today' },
+  { id: '6', name: 'Saanvi Gupta', photos: [], status: 'absent', attendance: 76, lastSeen: '2 days ago' },
+  { id: '7', name: 'Vivaan Reddy', photos: [], status: 'present', attendance: 99, lastSeen: 'Today' },
+  { id: '8', name: 'Zara Khan', photos: [], status: 'present', attendance: 93, lastSeen: 'Today' },
 ];
 
 export const classInfo: ClassInfo = {
