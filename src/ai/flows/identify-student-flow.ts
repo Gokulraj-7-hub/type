@@ -20,7 +20,7 @@ const IdentifyStudentInputSchema = z.object({
   photoDataUri: z
     .string()
     .describe(
-      "A photo of a student, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "A photo of a student, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'"
     ),
   students: z.array(StudentSchema).describe('A list of students to match against.'),
 });
@@ -41,23 +41,23 @@ const prompt = ai.definePrompt({
   name: 'identifyStudentPrompt',
   input: { schema: IdentifyStudentInputSchema },
   output: { schema: IdentifyStudentOutputSchema },
-  prompt: `You are a highly accurate facial recognition AI for a school attendance system. Your task is to identify a student from a provided photo, even if conditions are not perfect.
+  prompt: `You are a facial recognition AI for a school attendance system. Your task is to identify which student from a list is in a photo.
 
 You will be given a photo and a list of students with their IDs and names.
 
 Analyze the photo:
 {{media url=photoDataUri}}
 
-Compare the face in the photo against this list of students. Your matching should be robust to variations in lighting, angle, and facial expression.
+This is the list of registered students:
 {{#each students}}
 - ID: {{id}}, Name: {{name}}
 {{/each}}
 
-Your goal is to find the best possible match from the list.
+From the list, determine which student is in the photo. You must choose the best possible match from the list.
 
-If you can identify a student from the list with reasonable confidence, set the 'studentId' and 'studentName' fields in the output to the corresponding values of the matched student and set the 'message' to "Student identified successfully.".
+If you find a match, set the 'studentId' and 'studentName' fields to the values of the matched student and set the 'message' to "Student identified successfully.".
 
-If you absolutely cannot identify any student from the list in the photo, or if the image is completely unusable (e.g., no face visible), leave 'studentId' and 'studentName' empty and set the 'message' to "Could not recognize a registered student in the photo.".
+If the photo does not contain a face or is completely unusable, leave 'studentId' and 'studentName' empty and set the 'message' to "Could not recognize a registered student in the photo.".
 `,
 });
 
