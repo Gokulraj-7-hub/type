@@ -37,11 +37,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <span className="font-medium">User</span>
                 <span className="text-muted-foreground">user@shiksha.com</span>
             </div>
-            <Link href="/" className="ml-auto">
-                <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" asChild>
+                <Link href="/" className="ml-auto">
                     <LogOut className="h-4 w-4" />
-                </Button>
-            </Link>
+                </Link>
+            </Button>
           </div>
         </SidebarFooter>
       </Sidebar>
