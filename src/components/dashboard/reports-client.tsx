@@ -28,7 +28,6 @@ import {
 import { students, districtAttendance } from '@/lib/data';
 import { useTranslation } from '@/hooks/use-translation';
 import { Download } from 'lucide-react';
-import { GenerateInsights } from './generate-insights';
 import dynamic from 'next/dynamic';
 import { ChartCardSkeleton } from '../shared/chart-card';
 import { downloadCSV, downloadExcel } from '@/lib/utils';
@@ -127,8 +126,6 @@ function TeacherReports() {
           </Table>
         </CardContent>
       </Card>
-
-      <GenerateInsights />
     </div>
   );
 }
@@ -188,8 +185,6 @@ function AdminReports() {
           </div>
         </CardHeader>
         </Card>
-  
-        <GenerateInsights />
       </div>
     );
   }
