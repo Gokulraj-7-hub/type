@@ -28,18 +28,18 @@ export function Header() {
             const isLast = index === segments.length - 1;
             const translatedSegment = t(segment) || segment.charAt(0).toUpperCase() + segment.slice(1);
             return (
-              <BreadcrumbItem key={href}>
-                {isLast ? (
-                  <BreadcrumbPage>{translatedSegment}</BreadcrumbPage>
-                ) : (
-                  <>
+              <React.Fragment key={href}>
+                <BreadcrumbItem>
+                  {isLast ? (
+                    <BreadcrumbPage>{translatedSegment}</BreadcrumbPage>
+                  ) : (
                     <BreadcrumbLink asChild>
                       <Link href={href}>{translatedSegment}</Link>
                     </BreadcrumbLink>
-                    <BreadcrumbSeparator />
-                  </>
-                )}
-              </BreadcrumbItem>
+                  )}
+                </BreadcrumbItem>
+                {!isLast && <BreadcrumbSeparator />}
+              </React.Fragment>
             );
           })}
         </BreadcrumbList>
