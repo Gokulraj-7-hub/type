@@ -22,16 +22,19 @@ import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { students as initialStudents } from '@/lib/data';
 import type { Student } from '@/lib/types';
-import { Camera, QrCode, WifiOff } from 'lucide-react';
+import { Camera, QrCode, WifiOff, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/hooks/use-translation';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { identifyStudent } from '@/ai/flows/identify-student-flow';
 
 export default function AttendancePage() {
   const [students, setStudents] = useState<Student[]>(initialStudents);
   const [isOffline, setIsOffline] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const { t } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
@@ -84,8 +87,55 @@ export default function AttendancePage() {
     router.push('/dashboard');
   };
 
+  const handleScanFace = async () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    setIsScanning(true);
+
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+        setIsScanning(false);
+        return;
+    }
+
+    context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+    const photoDataUri = canvas.toDataURL('image/jpeg');
+
+    try {
+      const studentList = students.map(s => ({ id: s.id, name: s.name }));
+      const result = await identifyStudent({ photoDataUri, students: studentList });
+
+      if (result.studentId && result.studentName) {
+        handleStatusChange(result.studentId, true);
+        toast({
+            title: "Student Identified",
+            description: `${result.studentName} has been marked as present.`,
+        });
+      } else {
+        toast({
+            variant: "destructive",
+            title: "Scan Failed",
+            description: result.message || "Could not identify the student. Please try again.",
+        });
+      }
+    } catch (error) {
+        console.error("Error identifying student:", error);
+        toast({
+            variant: "destructive",
+            title: "Identification Error",
+            description: "An unexpected error occurred during face scan.",
+        });
+    } finally {
+        setIsScanning(false);
+    }
+  };
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <canvas ref={canvasRef} className="hidden"></canvas>
       <div className="lg:col-span-2">
         <Card>
           <CardHeader>
@@ -118,9 +168,13 @@ export default function AttendancePage() {
             )}
           </CardContent>
           <CardFooter className="flex gap-4">
-            <Button className="flex-1" size="lg" disabled={hasCameraPermission !== true}>
-              <Camera className="mr-2 h-4 w-4" />
-              {t('scanFace')}
+            <Button className="flex-1" size="lg" onClick={handleScanFace} disabled={hasCameraPermission !== true || isScanning}>
+              {isScanning ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Camera className="mr-2 h-4 w-4" />
+              )}
+              {isScanning ? "Scanning..." : t('scanFace')}
             </Button>
             <Button variant="outline" className="flex-1" size="lg">
               <QrCode className="mr-2 h-4 w-4" />
