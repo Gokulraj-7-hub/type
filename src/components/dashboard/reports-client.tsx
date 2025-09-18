@@ -3,11 +3,10 @@
 import { useApp } from '@/hooks/use-app';
 import {
   Card,
-  CardContent,
   CardHeader,
   CardTitle,
   CardDescription,
-  CardFooter,
+  CardContent,
 } from '@/components/ui/card';
 import {
   Table,
@@ -18,18 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-} from 'recharts';
+
 import {
   Select,
   SelectContent,
@@ -37,10 +25,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { students, attendanceTrend, districtAttendance } from '@/lib/data';
+import { students, districtAttendance } from '@/lib/data';
 import { useTranslation } from '@/hooks/use-translation';
 import { Download } from 'lucide-react';
 import { GenerateInsights } from './generate-insights';
+import dynamic from 'next/dynamic';
+import { ChartCardSkeleton } from '../shared/chart-card';
+
+const AttendanceTrendChart = dynamic(() => import('./charts/attendance-trend-chart').then(mod => mod.AttendanceTrendChart), { ssr: false, loading: () => <ChartCardSkeleton /> });
+const DistrictAttendanceChart = dynamic(() => import('./charts/district-attendance-chart').then(mod => mod.DistrictAttendanceChart), { ssr: false, loading: () => <ChartCardSkeleton /> });
+
 
 function TeacherReports() {
   const { t } = useTranslation();
@@ -85,23 +79,7 @@ function TeacherReports() {
         </CardHeader>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('attendanceTrends')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={attendanceTrend}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="date" />
-              <YAxis unit="%" />
-              <Tooltip />
-              <Legend />
-              <Line type="monotone" dataKey="attendance" name="Attendance %" stroke="hsl(var(--primary))" />
-            </LineChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+      <AttendanceTrendChart />
 
       <Card>
         <CardHeader>
@@ -170,23 +148,7 @@ function AdminReports() {
           </CardHeader>
         </Card>
   
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('attendanceByDistrict')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={350}>
-              <BarChart data={districtAttendance}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="district" angle={-45} textAnchor="end" height={80} interval={0} />
-                <YAxis unit="%" />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="attendance" name="Attendance %" fill="hsl(var(--primary))" />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        <DistrictAttendanceChart />
 
         <Card>
         <CardHeader>
