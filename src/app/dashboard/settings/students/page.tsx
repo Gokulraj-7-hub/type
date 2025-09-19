@@ -77,12 +77,12 @@ export default function StudentManagementPage() {
   }, [isCapturing, toast]);
 
   useEffect(() => {
-    if (selectedStudentForQr && qrCanvasRef.current) {
+    if (isQrDialogOpen && selectedStudentForQr && qrCanvasRef.current) {
         QRCode.toCanvas(qrCanvasRef.current, selectedStudentForQr.id, { width: 256 }, (error) => {
             if (error) console.error('Failed to generate QR code:', error);
         });
     }
-  }, [selectedStudentForQr]);
+  }, [selectedStudentForQr, isQrDialogOpen]);
 
   const handleCapturePhoto = () => {
     if (!videoRef.current || !canvasRef.current || photos.length >= 3) return;
@@ -222,7 +222,7 @@ export default function StudentManagementPage() {
                  </p>
                 <Button variant="secondary" onClick={() => handleGenerateQr(lastRegisteredStudent)}>
                     <QrCode className="mr-2 h-4 w-4"/>
-                    Generate QR Code for {lastRegisteredStudent.name}
+                    Show QR Code for {lastRegisteredStudent.name}
                 </Button>
               </div>
             )}
@@ -297,5 +297,3 @@ export default function StudentManagementPage() {
     </>
   );
 }
-
-    
