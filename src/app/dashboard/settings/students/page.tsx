@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -8,10 +9,13 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import type { Student } from '@/lib/types';
-import { UserPlus, Users, Camera, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { UserPlus, Users, Camera, CheckCircle, XCircle, QrCode } from 'lucide-react';
 import { useApp } from '@/hooks/use-app';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import Image from 'next/image';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import QRCode from 'qrcode';
+
 
 export default function StudentManagementPage() {
   const { students, addStudent } = useApp();
@@ -22,7 +26,13 @@ export default function StudentManagementPage() {
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const qrCanvasRef = useRef<HTMLCanvasElement>(null);
+
   const { toast } = useToast();
+
+  const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
+  const [selectedStudentForQr, setSelectedStudentForQr] = useState<Student | null>(null);
+
 
   useEffect(() => {
     if (!isCapturing) {
@@ -64,6 +74,14 @@ export default function StudentManagementPage() {
       }
     };
   }, [isCapturing, toast]);
+
+  useEffect(() => {
+    if (selectedStudentForQr && qrCanvasRef.current) {
+        QRCode.toCanvas(qrCanvasRef.current, selectedStudentForQr.id, { width: 256 }, (error) => {
+            if (error) console.error('Failed to generate QR code:', error);
+        });
+    }
+  }, [selectedStudentForQr]);
 
   const handleCapturePhoto = () => {
     if (!videoRef.current || !canvasRef.current || photos.length >= 3) return;
@@ -128,7 +146,13 @@ export default function StudentManagementPage() {
     return "";
   }
 
+  const handleGenerateQr = (student: Student) => {
+    setSelectedStudentForQr(student);
+    setIsQrDialogOpen(true);
+  }
+
   return (
+    <>
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2">
         <Card>
@@ -211,6 +235,7 @@ export default function StudentManagementPage() {
                   <TableHead>ID</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Photos</TableHead>
+                  <TableHead className="text-right">QR Code</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -225,6 +250,12 @@ export default function StudentManagementPage() {
                         <XCircle className="h-5 w-5 text-red-500" />
                       )}
                     </TableCell>
+                    <TableCell className="text-right">
+                        <Button variant="outline" size="sm" onClick={() => handleGenerateQr(student)}>
+                            <QrCode className="mr-2 h-4 w-4"/>
+                            Generate
+                        </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -233,5 +264,21 @@ export default function StudentManagementPage() {
         </Card>
       </div>
     </div>
+
+    <Dialog open={isQrDialogOpen} onOpenChange={setIsQrDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>QR Code for {selectedStudentForQr?.name}</DialogTitle>
+                <DialogDescription>
+                    Save or print this QR code for the student to use for attendance.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center justify-center p-4">
+                <canvas ref={qrCanvasRef} />
+            </div>
+        </DialogContent>
+    </Dialog>
+
+    </>
   );
 }
