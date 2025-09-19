@@ -23,7 +23,8 @@ export default function StudentManagementPage() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [isCapturing, setIsCapturing] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-  
+  const [lastRegisteredStudent, setLastRegisteredStudent] = useState<Student | null>(null);
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const qrCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -130,6 +131,7 @@ export default function StudentManagementPage() {
     };
 
     addStudent(newStudent);
+    setLastRegisteredStudent(newStudent);
     setNewStudentName('');
     setPhotos([]);
 
@@ -212,6 +214,19 @@ export default function StudentManagementPage() {
                {photos.length > 0 && <Button variant="link" onClick={() => setPhotos([])}>Clear Photos</Button>}
             </div>
 
+            {lastRegisteredStudent && (
+              <div className="border-t pt-4 mt-4 space-y-2">
+                 <Label>QR Code for {lastRegisteredStudent.name}</Label>
+                 <p className="text-sm text-muted-foreground">
+                    A unique QR code has been generated for the new student.
+                 </p>
+                <Button variant="secondary" onClick={() => handleGenerateQr(lastRegisteredStudent)}>
+                    <QrCode className="mr-2 h-4 w-4"/>
+                    Generate QR Code for {lastRegisteredStudent.name}
+                </Button>
+              </div>
+            )}
+
           </CardContent>
           <CardFooter>
             <Button className="w-full" size="lg" onClick={handleRegisterStudent} disabled={!newStudentName || photos.length < 3}>
@@ -282,3 +297,5 @@ export default function StudentManagementPage() {
     </>
   );
 }
+
+    
