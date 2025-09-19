@@ -2,7 +2,6 @@
 
 import type { UserRole, Student } from '@/lib/types';
 import { createContext, useState, useMemo, type ReactNode } from 'react';
-import { students as initialStudents } from '@/lib/data';
 
 type Language = 'en' | 'pa';
 
@@ -21,7 +20,7 @@ export const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<UserRole>('teacher');
   const [language, setLanguage] = useState<Language>('en');
-  const [students, setStudents] = useState<Student[]>(initialStudents);
+  const [students, setStudents] = useState<Student[]>([]);
 
   const addStudent = (student: Student) => {
     setStudents(prevStudents => [...prevStudents, student]);
