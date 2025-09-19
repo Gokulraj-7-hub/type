@@ -24,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning className={poppins.variable}>
-      <body className="antialiased">
+      <body className={cn('font-body antialiased')}>
         <AppProvider>
           {children}
           <Toaster />
