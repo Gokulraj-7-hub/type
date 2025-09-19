@@ -12,6 +12,7 @@ import { useTranslation } from '@/hooks/use-translation';
 import { classInfo } from '@/lib/data';
 import { Calendar, Users, UserCheck, UserX } from 'lucide-react';
 import Link from 'next/link';
+import { GenerateInsights } from './generate-insights';
 
 export function TeacherDashboard() {
   const { t } = useTranslation();
@@ -42,8 +43,8 @@ export function TeacherDashboard() {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-      <Card className="md:col-span-2 lg:col-span-3">
+    <div className="space-y-6">
+      <Card>
         <CardHeader>
           <CardTitle className="text-2xl">{t('dashboard')}</CardTitle>
           <CardDescription>
@@ -66,20 +67,26 @@ export function TeacherDashboard() {
         </CardContent>
       </Card>
       
-      <div className="md:col-span-2 lg:col-span-3">
-        <h3 className="text-xl font-semibold mb-4">{t('quickStats')}</h3>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {stats.map((stat, index) => (
-          <Card key={index} className="flex items-center p-4">
-            <div className={`rounded-full bg-primary/10 p-3 ${stat.color}`}>
-              <stat.icon className="h-6 w-6" />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="lg:col-span-3">
+            <h3 className="text-xl font-semibold mb-4">{t('quickStats')}</h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {stats.map((stat, index) => (
+            <Card key={index} className="flex items-center p-4">
+                <div className={`rounded-full bg-primary/10 p-3 ${stat.color}`}>
+                <stat.icon className="h-6 w-6" />
+                </div>
+                <div className="ml-4">
+                <p className="text-sm text-muted-foreground">{stat.label}</p>
+                <p className="text-2xl font-bold">{stat.value}</p>
+                </div>
+            </Card>
+            ))}
             </div>
-            <div className="ml-4">
-              <p className="text-sm text-muted-foreground">{stat.label}</p>
-              <p className="text-2xl font-bold">{stat.value}</p>
-            </div>
-          </Card>
-        ))}
+        </div>
+
+        <div className="lg:col-span-3">
+            <GenerateInsights />
         </div>
       </div>
     </div>

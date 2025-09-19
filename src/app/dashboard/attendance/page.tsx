@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -23,6 +23,171 @@ import { useTranslation } from '@/hooks/use-translation';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/hooks/use-app';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Camera, Loader2, UserCheck, UserX } from 'lucide-react';
+import { identifyStudent } from '@/ai/flows/identify-student-flow';
+
+function ScanFace({
+  onStudentIdentified,
+}: {
+  onStudentIdentified: (studentId: string) => void;
+}) {
+  const [isScanning, setIsScanning] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { students } = useApp();
+  const { toast } = useToast();
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    if (!isDialogOpen) return;
+
+    const getCameraPermission = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+        setHasCameraPermission(true);
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description:
+            'Please enable camera permissions in your browser settings.',
+        });
+      }
+    };
+
+    getCameraPermission();
+
+    return () => {
+      // Cleanup: stop camera stream when component unmounts or dialog closes
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, [isDialogOpen, toast]);
+
+  const handleCapture = async () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    setIsScanning(true);
+
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    if (context) {
+      context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+      const photoDataUri = canvas.toDataURL('image/jpeg');
+      
+      try {
+        const result = await identifyStudent({
+            photoDataUri: photoDataUri,
+            students: students.map(s => ({ id: s.id, name: s.name, photos: s.photos }))
+        });
+
+        if (result.studentId !== 'unknown') {
+          onStudentIdentified(result.studentId);
+          const student = students.find(s => s.id === result.studentId);
+          toast({
+            title: 'Student Identified',
+            description: `${student?.name} marked as present.`,
+          });
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Scan Failed',
+            description: 'Could not recognize the student. Please try again.',
+          });
+        }
+      } catch (error) {
+        console.error('Error identifying student:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Identification Error',
+          description: 'An error occurred during face recognition.',
+        });
+      } finally {
+        setIsScanning(false);
+        setIsDialogOpen(false);
+      }
+    }
+  };
+
+  return (
+    <>
+      <Button onClick={() => setIsDialogOpen(true)} className="w-full">
+        <Camera className="mr-2" />
+        {t('scanFace')}
+      </Button>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Face Scan</DialogTitle>
+            <DialogDescription>
+              Position the student's face in the center of the frame and click
+              capture.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="relative">
+            <video
+              ref={videoRef}
+              className="w-full aspect-video rounded-md bg-muted"
+              autoPlay
+              muted
+            />
+            <canvas ref={canvasRef} className="hidden" />
+            {isScanning && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-md">
+                <Loader2 className="h-12 w-12 text-white animate-spin" />
+              </div>
+            )}
+          </div>
+          {hasCameraPermission === false && (
+            <Alert variant="destructive">
+              <AlertTitle>Camera Access Required</AlertTitle>
+              <AlertDescription>
+                Please allow camera access to use this feature.
+              </AlertDescription>
+            </Alert>
+          )}
+          <DialogFooter>
+            <Button
+              onClick={handleCapture}
+              disabled={isScanning || !hasCameraPermission}
+              className="w-full"
+              size="lg"
+            >
+              {isScanning ? (
+                <Loader2 className="mr-2 animate-spin" />
+              ) : (
+                <Camera className="mr-2" />
+              )}
+              {isScanning ? 'Analyzing...' : 'Capture & Identify'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 
 export default function AttendancePage() {
   const { students, setStudents } = useApp();
@@ -39,6 +204,10 @@ export default function AttendancePage() {
       )
     );
   };
+
+  const handleStudentIdentified = (studentId: string) => {
+    handleStatusChange(studentId, true);
+  };
   
   const handleFinish = () => {
     const presentCount = students.filter(s => s.status === 'present').length;
@@ -50,47 +219,72 @@ export default function AttendancePage() {
   };
 
   return (
-    <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('studentList')}</CardTitle>
-            <CardDescription>Manually toggle attendance status for each student.</CardDescription>
-          </CardHeader>
-          <CardContent className="max-h-[75vh] overflow-y-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('studentName')}</TableHead>
-                  <TableHead className="text-right">{t('status')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {students.map((student) => (
-                  <TableRow key={student.id}>
-                    <TableCell className="font-medium">{student.name}</TableCell>
-                    <TableCell className="flex items-center justify-end gap-2">
-                        <span className="text-xs text-muted-foreground">
-                            {student.status === 'present' ? t('present') : t('absent')}
-                        </span>
-                      <Switch
-                        checked={student.status === 'present'}
-                        onCheckedChange={(checked) =>
-                          handleStatusChange(student.id, checked)
-                        }
-                        aria-label={`Mark ${student.name} as ${
-                          student.status === 'present' ? 'absent' : 'present'
-                        }`}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-          <CardFooter>
-            <Button className="w-full" size="lg" onClick={handleFinish}>{t('finish')}</Button>
-          </CardFooter>
-        </Card>
+    <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-1">
+            <Card>
+                <CardHeader>
+                    <CardTitle>{t('attendanceMarking')}</CardTitle>
+                    <CardDescription>
+                        Use face scanning for quick attendance or manually toggle status below.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <ScanFace onStudentIdentified={handleStudentIdentified} />
+                </CardContent>
+            </Card>
+        </div>
+        <div className="lg:col-span-2">
+            <Card>
+            <CardHeader>
+                <CardTitle>{t('studentList')}</CardTitle>
+                <CardDescription>Manually toggle attendance status for each student.</CardDescription>
+            </CardHeader>
+            <CardContent className="max-h-[75vh] overflow-y-auto">
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>{t('studentName')}</TableHead>
+                    <TableHead className="text-right">{t('status')}</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {students.map((student) => (
+                    <TableRow key={student.id}>
+                        <TableCell className="font-medium">{student.name}</TableCell>
+                        <TableCell className="flex items-center justify-end gap-2">
+                            <span className={`text-xs font-semibold ${student.status === 'present' ? 'text-green-600' : 'text-red-600'}`}>
+                                {student.status === 'present' ? (
+                                    <div className="flex items-center gap-1">
+                                        <UserCheck size={14} />
+                                        {t('present')}
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-1">
+                                        <UserX size={14} />
+                                        {t('absent')}
+                                    </div>
+                                )}
+                            </span>
+                        <Switch
+                            checked={student.status === 'present'}
+                            onCheckedChange={(checked) =>
+                            handleStatusChange(student.id, checked)
+                            }
+                            aria-label={`Mark ${student.name} as ${
+                            student.status === 'present' ? 'absent' : 'present'
+                            }`}
+                        />
+                        </TableCell>
+                    </TableRow>
+                    ))}
+                </TableBody>
+                </Table>
+            </CardContent>
+            <CardFooter>
+                <Button className="w-full" size="lg" onClick={handleFinish}>{t('finish')}</Button>
+            </CardFooter>
+            </Card>
+        </div>
     </div>
   );
 }
