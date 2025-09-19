@@ -1,5 +1,7 @@
+
 import type { Student, ClassInfo } from './types';
 
+// This data is now fetched from Firebase, so this local array is empty.
 export const students: Student[] = [];
 
 export const classInfo: ClassInfo = {

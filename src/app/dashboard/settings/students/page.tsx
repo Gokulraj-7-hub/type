@@ -9,8 +9,9 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import type { Student } from '@/lib/types';
-import { UserPlus, Users, Camera, CheckCircle, XCircle, QrCode } from 'lucide-react';
+import { UserPlus, Users, Camera, CheckCircle, XCircle, QrCode, Loader2 } from 'lucide-react';
 import { useApp } from '@/hooks/use-app';
+import { addStudent as addStudentService } from '@/services/student-service';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -18,12 +19,13 @@ import QRCode from 'qrcode';
 
 
 export default function StudentManagementPage() {
-  const { students, addStudent } = useApp();
+  const { students, addStudent, isLoading: areStudentsLoading } = useApp();
   const [newStudentName, setNewStudentName] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [isCapturing, setIsCapturing] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [lastRegisteredStudent, setLastRegisteredStudent] = useState<Student | null>(null);
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -37,7 +39,6 @@ export default function StudentManagementPage() {
 
   useEffect(() => {
     if (!isCapturing) {
-      // Stop camera stream when not capturing
       if (videoRef.current && videoRef.current.srcObject) {
         const stream = videoRef.current.srcObject as MediaStream;
         stream.getTracks().forEach((track) => track.stop());
@@ -94,7 +95,7 @@ export default function StudentManagementPage() {
     }
   };
   
-  const handleRegisterStudent = () => {
+  const handleRegisterStudent = async () => {
     if (!newStudentName.trim()) {
       toast({
         variant: 'destructive',
@@ -113,24 +114,36 @@ export default function StudentManagementPage() {
       return;
     }
 
-    const newStudent: Student = {
-      id: `student-${Date.now()}-${Math.random()}`,
+    setIsRegistering(true);
+
+    const newStudentData = {
       name: newStudentName,
       photos: photos,
-      status: 'absent',
+      status: 'absent' as const,
       attendance: 100,
       lastSeen: 'Not yet recorded',
     };
 
-    addStudent(newStudent);
-    setLastRegisteredStudent(newStudent);
-    setNewStudentName('');
-    setPhotos([]);
+    try {
+      const newStudent = await addStudentService(newStudentData);
+      addStudent(newStudent);
+      setLastRegisteredStudent(newStudent);
+      setNewStudentName('');
+      setPhotos([]);
 
-    toast({
-      title: 'Student Registered',
-      description: `${newStudent.name} has been added to the class.`,
-    });
+      toast({
+        title: 'Student Registered',
+        description: `${newStudent.name} has been added to the class.`,
+      });
+    } catch(error) {
+        toast({
+            variant: 'destructive',
+            title: 'Registration Failed',
+            description: 'Could not save student to the database.',
+        });
+    } finally {
+        setIsRegistering(false);
+    }
   };
 
   const getPhotoLabel = (index: number) => {
@@ -233,9 +246,13 @@ export default function StudentManagementPage() {
 
           </CardContent>
           <CardFooter>
-            <Button className="w-full" size="lg" onClick={handleRegisterStudent} disabled={!newStudentName || photos.length < 3}>
-              <UserPlus className="mr-2" />
-              Register Student
+            <Button className="w-full" size="lg" onClick={handleRegisterStudent} disabled={isRegistering || !newStudentName || photos.length < 3}>
+              {isRegistering ? (
+                  <Loader2 className="mr-2 animate-spin" />
+              ) : (
+                  <UserPlus className="mr-2" />
+              )}
+              {isRegistering ? 'Registering...' : 'Register Student'}
             </Button>
           </CardFooter>
         </Card>
@@ -248,6 +265,11 @@ export default function StudentManagementPage() {
             <CardDescription>List of all registered students in the class.</CardDescription>
           </CardHeader>
           <CardContent className="max-h-[70vh] overflow-y-auto">
+            {areStudentsLoading ? (
+                <div className="flex justify-center items-center p-8">
+                    <Loader2 className="animate-spin text-primary" />
+                </div>
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -279,6 +301,7 @@ export default function StudentManagementPage() {
                 ))}
               </TableBody>
             </Table>
+            )}
           </CardContent>
         </Card>
       </div>

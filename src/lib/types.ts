@@ -1,3 +1,4 @@
+
 export type UserRole = 'teacher' | 'admin';
 
 export type Student = {
