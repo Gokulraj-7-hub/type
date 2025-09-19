@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -35,6 +35,7 @@ import {
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Camera, Loader2, UserCheck, UserX, QrCode } from 'lucide-react';
 import { identifyStudent } from '@/ai/flows/identify-student-flow';
+import jsQR from 'jsqr';
 
 function ScanFace({
   onStudentIdentified,
@@ -75,7 +76,6 @@ function ScanFace({
     getCameraPermission();
 
     return () => {
-      // Cleanup: stop camera stream when component unmounts or dialog closes
       if (videoRef.current && videoRef.current.srcObject) {
         const stream = videoRef.current.srcObject as MediaStream;
         stream.getTracks().forEach((track) => track.stop());
@@ -189,6 +189,130 @@ function ScanFace({
   );
 }
 
+function ScanQR({
+  onStudentIdentified,
+}: {
+  onStudentIdentified: (studentId: string) => void;
+}) {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animationFrameId = useRef<number>();
+  const { students } = useApp();
+  const { toast } = useToast();
+  const { t } = useTranslation();
+
+  const scanQRCode = useCallback(() => {
+    if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      const context = canvas.getContext('2d');
+
+      canvas.height = video.videoHeight;
+      canvas.width = video.videoWidth;
+
+      if (context) {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: "dontInvert",
+        });
+
+        if (code) {
+          const studentId = code.data;
+          const studentExists = students.some(s => s.id === studentId);
+
+          if (studentExists) {
+            onStudentIdentified(studentId);
+            const student = students.find(s => s.id === studentId);
+            toast({
+              title: 'QR Code Scanned',
+              description: `${student?.name} marked as present.`,
+            });
+            setIsDialogOpen(false); // Close dialog on successful scan
+          } else {
+            toast({
+              variant: 'destructive',
+              title: 'Invalid QR Code',
+              description: 'This QR code does not correspond to any student.',
+            });
+          }
+        }
+      }
+    }
+    animationFrameId.current = requestAnimationFrame(scanQRCode);
+  }, [students, onStudentIdentified, toast]);
+
+
+  useEffect(() => {
+    if (isDialogOpen) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.play();
+            animationFrameId.current = requestAnimationFrame(scanQRCode);
+          }
+          setHasCameraPermission(true);
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+        }
+      };
+      getCameraPermission();
+    }
+
+    return () => {
+      if (animationFrameId.current) {
+        cancelAnimationFrame(animationFrameId.current);
+      }
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, [isDialogOpen, scanQRCode]);
+
+  return (
+    <>
+      <Button onClick={() => setIsDialogOpen(true)} variant="outline" className="w-full">
+        <QrCode className="mr-2" />
+        {t('scanQR')}
+      </Button>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Scan Student QR Code</DialogTitle>
+            <DialogDescription>
+              Position the student's QR code in front of the camera.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="relative">
+            <video
+              ref={videoRef}
+              className="w-full aspect-video rounded-md bg-muted"
+              playsInline // Important for iOS
+              muted
+            />
+            <canvas ref={canvasRef} className="hidden" />
+          </div>
+          {hasCameraPermission === false && (
+            <Alert variant="destructive">
+              <AlertTitle>Camera Access Required</AlertTitle>
+              <AlertDescription>
+                Please enable camera permissions in your browser settings.
+              </AlertDescription>
+            </Alert>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 
 export default function AttendancePage() {
   const { students, setStudents } = useApp();
@@ -226,15 +350,12 @@ export default function AttendancePage() {
                 <CardHeader>
                     <CardTitle>{t('attendanceMarking')}</CardTitle>
                     <CardDescription>
-                        Use face scanning for quick attendance or manually toggle status below.
+                        Use face or QR scanning for quick attendance, or manually toggle status.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <ScanFace onStudentIdentified={handleStudentIdentified} />
-                    <Button variant="outline" className="w-full" disabled>
-                        <QrCode className="mr-2" />
-                        {t('scanQR')}
-                    </Button>
+                    <ScanQR onStudentIdentified={handleStudentIdentified} />
                 </CardContent>
             </Card>
         </div>
