@@ -121,7 +121,7 @@ export default function StudentManagementPage() {
     }
 
     const newStudent: Student = {
-      id: (students.length + 1).toString(),
+      id: `student-${Date.now()}-${Math.random()}`,
       name: newStudentName,
       photos: photos,
       status: 'absent',
@@ -241,7 +241,7 @@ export default function StudentManagementPage() {
               <TableBody>
                 {students.map((student) => (
                   <TableRow key={student.id}>
-                    <TableCell>{student.id}</TableCell>
+                    <TableCell className="text-xs truncate max-w-[50px]">{student.id.substring(0,8)}...</TableCell>
                     <TableCell className="font-medium">{student.name}</TableCell>
                     <TableCell>
                       {student.photos && student.photos.length >= 3 ? (
