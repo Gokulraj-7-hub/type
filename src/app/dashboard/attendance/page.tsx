@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -32,7 +33,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Camera, Loader2, UserCheck, UserX } from 'lucide-react';
+import { Camera, Loader2, UserCheck, UserX, QrCode } from 'lucide-react';
 import { identifyStudent } from '@/ai/flows/identify-student-flow';
 
 function ScanFace({
@@ -230,6 +231,10 @@ export default function AttendancePage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <ScanFace onStudentIdentified={handleStudentIdentified} />
+                    <Button variant="outline" className="w-full" disabled>
+                        <QrCode className="mr-2" />
+                        {t('scanQR')}
+                    </Button>
                 </CardContent>
             </Card>
         </div>
