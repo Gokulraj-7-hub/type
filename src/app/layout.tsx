@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import { Poppins } from 'next/font/google';
 import './globals.css';
@@ -23,8 +24,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={poppins.variable}>
-      <body className={cn('font-body antialiased')}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn(poppins.variable, 'font-body')}
+    >
+      <body className="antialiased">
         <AppProvider>
           {children}
           <Toaster />
