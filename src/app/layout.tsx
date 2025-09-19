@@ -23,8 +23,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn(poppins.variable)}>
-      <body className={cn('font-body antialiased')}>
+    <html lang="en" suppressHydrationWarning className={poppins.variable}>
+      <body className="antialiased">
         <AppProvider>
           {children}
           <Toaster />
