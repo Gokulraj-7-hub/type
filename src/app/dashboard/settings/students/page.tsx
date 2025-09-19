@@ -27,12 +27,12 @@ export default function StudentManagementPage() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const qrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const { toast } = useToast();
 
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
   const [selectedStudentForQr, setSelectedStudentForQr] = useState<Student | null>(null);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
 
 
   useEffect(() => {
@@ -75,14 +75,6 @@ export default function StudentManagementPage() {
       }
     };
   }, [isCapturing, toast]);
-
-  useEffect(() => {
-    if (isQrDialogOpen && selectedStudentForQr && qrCanvasRef.current) {
-        QRCode.toCanvas(qrCanvasRef.current, selectedStudentForQr.id, { width: 256 }, (error) => {
-            if (error) console.error('Failed to generate QR code:', error);
-        });
-    }
-  }, [selectedStudentForQr, isQrDialogOpen]);
 
   const handleCapturePhoto = () => {
     if (!videoRef.current || !canvasRef.current || photos.length >= 3) return;
@@ -148,9 +140,21 @@ export default function StudentManagementPage() {
     return "";
   }
 
-  const handleGenerateQr = (student: Student) => {
-    setSelectedStudentForQr(student);
-    setIsQrDialogOpen(true);
+  const handleGenerateQr = async (student: Student) => {
+    if (!student) return;
+    try {
+      const url = await QRCode.toDataURL(student.id, { width: 256 });
+      setQrCodeDataUrl(url);
+      setSelectedStudentForQr(student);
+      setIsQrDialogOpen(true);
+    } catch (err) {
+      console.error('Failed to generate QR code:', err);
+      toast({
+        variant: 'destructive',
+        title: 'QR Generation Failed',
+        description: 'Could not generate the QR code. Please try again.',
+      });
+    }
   }
 
   return (
@@ -289,7 +293,11 @@ export default function StudentManagementPage() {
                 </DialogDescription>
             </DialogHeader>
             <div className="flex items-center justify-center p-4">
-                <canvas ref={qrCanvasRef} />
+                {qrCodeDataUrl ? (
+                    <Image src={qrCodeDataUrl} alt={`QR Code for ${selectedStudentForQr?.name}`} width={256} height={256} />
+                ) : (
+                    <p>Generating QR code...</p>
+                )}
             </div>
         </DialogContent>
     </Dialog>
