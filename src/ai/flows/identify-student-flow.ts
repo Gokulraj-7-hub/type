@@ -29,10 +29,10 @@ const IdentifyStudentInputSchema = z.object({
 export type IdentifyStudentInput = z.infer<typeof IdentifyStudentInputSchema>;
 
 const IdentifyStudentOutputSchema = z.object({
-  studentId: z
-    .string()
+  studentIds: z
+    .array(z.string())
     .describe(
-      'The ID of the identified student, or "unknown" if no match is found.'
+      'An array of IDs for the identified students. If no students are recognized, an empty array should be returned.'
     ),
 });
 export type IdentifyStudentOutput = z.infer<typeof IdentifyStudentOutputSchema>;
@@ -47,9 +47,9 @@ const prompt = ai.definePrompt({
   name: 'identifyStudentPrompt',
   input: {schema: IdentifyStudentInputSchema},
   output: {schema: IdentifyStudentOutputSchema},
-  prompt: `You are a highly accurate facial recognition system. Your task is to identify a student from a provided photo by comparing it against a list of registered students.
+  prompt: `You are a highly accurate facial recognition system. Your task is to identify all students from a provided photo by comparing it against a list of registered students.
 
-Here is the photo of the person to identify:
+Here is the photo of the people to identify:
 {{media url=photoDataUri}}
 
 Here is the list of registered students and their reference photos:
@@ -61,12 +61,11 @@ Here is the list of registered students and their reference photos:
 ---
 {{/each}}
 
-Please analyze the main photo and determine which student it is.
+Please analyze the main photo and determine which students are present in it.
 - You must compare the provided photo against all reference photos for every student.
-- The student may be looking in a different direction or have a slightly different expression.
-- Based on your analysis, you must return the ID of the student that is the closest match.
-- If you are absolutely certain that the person in the photo is not any of the students in the list, and only in that case, return "unknown".
-- You must always return an ID, even if the match is not perfect. Return the ID of the most likely student.
+- Students may be looking in different directions or have different expressions.
+- Based on your analysis, you must return an array of IDs for all students that you can confidently identify in the photo.
+- If you are absolutely certain that no one in the photo matches any of the students in the list, return an empty array.
 `,
 });
 

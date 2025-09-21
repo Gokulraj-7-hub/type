@@ -38,9 +38,9 @@ import { identifyStudent } from '@/ai/flows/identify-student-flow';
 import jsQR from 'jsqr';
 
 function ScanFace({
-  onStudentIdentified,
+  onStudentsIdentified,
 }: {
-  onStudentIdentified: (studentId: string) => void;
+  onStudentsIdentified: (studentIds: string[]) => void;
 }) {
   const [isScanning, setIsScanning] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -102,18 +102,18 @@ function ScanFace({
             students: students.map(s => ({ id: s.id, name: s.name, photos: s.photos }))
         });
 
-        if (result.studentId !== 'unknown') {
-          onStudentIdentified(result.studentId);
-          const student = students.find(s => s.id === result.studentId);
+        if (result.studentIds.length > 0) {
+          onStudentsIdentified(result.studentIds);
+          const identifiedNames = result.studentIds.map(id => students.find(s => s.id === id)?.name).filter(Boolean);
           toast({
-            title: 'Student Identified',
-            description: `${student?.name} marked as present.`,
+            title: 'Students Identified',
+            description: `${identifiedNames.join(', ')} marked as present.`,
           });
         } else {
           toast({
             variant: 'destructive',
             title: 'Scan Failed',
-            description: 'Could not recognize the student. Please try again.',
+            description: 'Could not recognize any students. Please try again.',
           });
         }
       } catch (error) {
@@ -330,8 +330,14 @@ export default function AttendancePage() {
     );
   };
 
-  const handleStudentIdentified = (studentId: string) => {
-    handleStatusChange(studentId, true);
+  const handleStudentsIdentified = (studentIds: string[]) => {
+    setStudents((prevStudents) =>
+      prevStudents.map((student) =>
+        studentIds.includes(student.id)
+          ? { ...student, status: 'present' }
+          : student
+      )
+    );
   };
   
   const handleFinish = () => {
@@ -354,8 +360,8 @@ export default function AttendancePage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <ScanFace onStudentIdentified={handleStudentIdentified} />
-                    <ScanQR onStudentIdentified={handleStudentIdentified} />
+                    <ScanFace onStudentsIdentified={handleStudentsIdentified} />
+                    <ScanQR onStudentIdentified={(studentId) => handleStatusChange(studentId, true)} />
                 </CardContent>
             </Card>
         </div>
