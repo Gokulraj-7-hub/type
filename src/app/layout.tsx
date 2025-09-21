@@ -29,7 +29,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn(poppins.variable, 'font-body')}
     >
-      <body className="antialiased">
+      <body className="antialiased" suppressHydrationWarning>
         <AppProvider>
           {children}
           <Toaster />
