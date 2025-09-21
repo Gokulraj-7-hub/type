@@ -9,17 +9,18 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import type { Student } from '@/lib/types';
-import { UserPlus, Users, Camera, CheckCircle, XCircle, QrCode, Loader2 } from 'lucide-react';
+import { UserPlus, Users, Camera, CheckCircle, XCircle, QrCode, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { useApp } from '@/hooks/use-app';
-import { addStudent as addStudentService } from '@/services/student-service';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { addStudent as addStudentService, updateStudent as updateStudentService, deleteStudent as deleteStudentService } from '@/services/student-service';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import Image from 'next/image';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import QRCode from 'qrcode';
 
 
 export default function StudentManagementPage() {
-  const { students, addStudent, isLoading: areStudentsLoading } = useApp();
+  const { students, addStudent, updateStudent, removeStudent, isLoading: areStudentsLoading } = useApp();
   const [newStudentName, setNewStudentName] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [isCapturing, setIsCapturing] = useState(false);
@@ -35,6 +36,10 @@ export default function StudentManagementPage() {
   const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
   const [selectedStudentForQr, setSelectedStudentForQr] = useState<Student | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
+
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [editedName, setEditedName] = useState("");
 
 
   useEffect(() => {
@@ -143,6 +148,50 @@ export default function StudentManagementPage() {
         });
     } finally {
         setIsRegistering(false);
+    }
+  };
+
+  const handleEditStudent = (student: Student) => {
+    setEditingStudent(student);
+    setEditedName(student.name);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleUpdateStudent = async () => {
+    if (!editingStudent || !editedName.trim()) return;
+
+    try {
+      await updateStudentService(editingStudent.id, { name: editedName });
+      updateStudent(editingStudent.id, { name: editedName });
+      toast({
+        title: 'Student Updated',
+        description: `The student's name has been updated to ${editedName}.`,
+      });
+      setIsEditDialogOpen(false);
+      setEditingStudent(null);
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: 'Could not update student information.',
+      });
+    }
+  };
+
+  const handleDeleteStudent = async (studentId: string) => {
+    try {
+      await deleteStudentService(studentId);
+      removeStudent(studentId);
+      toast({
+        title: 'Student Deleted',
+        description: 'The student has been removed from the class.',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Deletion Failed',
+        description: 'Could not delete the student.',
+      });
     }
   };
 
@@ -273,16 +322,14 @@ export default function StudentManagementPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>ID</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Photos</TableHead>
-                  <TableHead className="text-right">QR Code</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {students.map((student) => (
                   <TableRow key={student.id}>
-                    <TableCell className="text-xs truncate max-w-[50px]">{student.id.substring(0,8)}...</TableCell>
                     <TableCell className="font-medium">{student.name}</TableCell>
                     <TableCell>
                       {student.photos && student.photos.length >= 3 ? (
@@ -291,11 +338,37 @@ export default function StudentManagementPage() {
                         <XCircle className="h-5 w-5 text-red-500" />
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={() => handleGenerateQr(student)}>
-                            <QrCode className="mr-2 h-4 w-4"/>
-                            Generate
+                    <TableCell className="text-right space-x-1">
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleGenerateQr(student)}>
+                            <QrCode className="h-4 w-4"/>
+                            <span className="sr-only">Generate QR Code</span>
                         </Button>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => handleEditStudent(student)}>
+                            <Pencil className="h-4 w-4" />
+                            <span className="sr-only">Edit Student</span>
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="icon" className="h-8 w-8">
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Delete Student</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete the student and all associated data.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteStudent(student.id)}>
+                                Continue
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -322,6 +395,32 @@ export default function StudentManagementPage() {
                     <p>Generating QR code...</p>
                 )}
             </div>
+        </DialogContent>
+    </Dialog>
+
+    <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Edit Student</DialogTitle>
+                <DialogDescription>
+                    Update the student's name below. Photo data cannot be changed.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                    <Label htmlFor="edit-student-name">Student Name</Label>
+                    <Input 
+                        id="edit-student-name"
+                        value={editedName}
+                        onChange={(e) => setEditedName(e.target.value)}
+                        placeholder="Enter student's full name"
+                    />
+                </div>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
+                <Button onClick={handleUpdateStudent}>Save Changes</Button>
+            </DialogFooter>
         </DialogContent>
     </Dialog>
 

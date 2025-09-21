@@ -14,6 +14,8 @@ interface AppContextType {
   setLanguage: (language: Language) => void;
   students: Student[];
   addStudent: (student: Student) => void;
+  updateStudent: (id: string, updatedStudent: Partial<Student>) => void;
+  removeStudent: (id: string) => void;
   setStudents: React.Dispatch<React.SetStateAction<Student[]>>;
   isLoading: boolean;
 }
@@ -29,15 +31,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function loadStudents() {
       setIsLoading(true);
-      const fetchedStudents = await fetchStudents();
-      setStudents(fetchedStudents);
-      setIsLoading(false);
+      try {
+        const fetchedStudents = await fetchStudents();
+        setStudents(fetchedStudents);
+      } catch (error) {
+        console.error("Failed to load students:", error);
+      } finally {
+        setIsLoading(false);
+      }
     }
     loadStudents();
   }, []);
 
   const addStudent = (student: Student) => {
     setStudents(prevStudents => [...prevStudents, student]);
+  }
+
+  const updateStudent = (id: string, updatedStudent: Partial<Student>) => {
+    setStudents(prev => prev.map(s => s.id === id ? { ...s, ...updatedStudent } : s));
+  };
+
+  const removeStudent = (id: string) => {
+    setStudents(prev => prev.filter(s => s.id !== id));
   }
 
   const contextValue = useMemo(
@@ -48,6 +63,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLanguage,
       students,
       addStudent,
+      updateStudent,
+      removeStudent,
       setStudents,
       isLoading,
     }),
