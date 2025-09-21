@@ -76,7 +76,18 @@ const identifyStudentFlow = ai.defineFlow(
     outputSchema: IdentifyStudentOutputSchema,
   },
   async (input) => {
-    const {output} = await prompt(input);
+    // Filter out students with invalid photo URIs
+    const filteredStudents = input.students.map(student => ({
+        ...student,
+        photos: student.photos.filter(photo => photo && photo.startsWith('data:image')),
+    })).filter(student => student.photos.length > 0);
+
+    const filteredInput = {
+        ...input,
+        students: filteredStudents,
+    };
+
+    const {output} = await prompt(filteredInput);
     return output!;
   }
 );
