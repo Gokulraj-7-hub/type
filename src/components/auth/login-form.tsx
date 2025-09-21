@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   Card,
   CardContent,
@@ -31,9 +30,6 @@ import { useTranslation } from '@/hooks/use-translation';
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
-  role: z.enum(['teacher', 'admin'], {
-    required_error: 'You need to select a role.',
-  }),
 });
 
 export function LoginForm() {
@@ -47,17 +43,21 @@ export function LoginForm() {
     defaultValues: {
       email: '',
       password: '',
-      role: 'teacher',
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    setRole(values.role as UserRole);
-    toast({
-      title: 'Login Successful',
-      description: `Welcome! Redirecting to ${values.role} dashboard...`,
+  function onSubmit(role: UserRole) {
+    // Manually trigger validation
+    form.trigger().then((isValid) => {
+      if (isValid) {
+        setRole(role);
+        toast({
+          title: 'Login Successful',
+          description: `Welcome! Redirecting to ${role} dashboard...`,
+        });
+        router.push('/dashboard');
+      }
     });
-    router.push('/dashboard');
   }
 
   return (
@@ -73,7 +73,7 @@ export function LoginForm() {
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
             <FormField
               control={form.control}
               name="email"
@@ -100,39 +100,14 @@ export function LoginForm() {
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="role"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel>{t('role')}</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className="flex space-x-4"
-                    >
-                      <FormItem className="flex items-center space-x-2 space-y-0">
-                        <FormControl>
-                          <RadioGroupItem value="teacher" />
-                        </FormControl>
-                        <FormLabel className="font-normal">{t('teacher')}</FormLabel>
-                      </FormItem>
-                      <FormItem className="flex items-center space-x-2 space-y-0">
-                        <FormControl>
-                          <RadioGroupItem value="admin" />
-                        </FormControl>
-                        <FormLabel className="font-normal">{t('admin')}</FormLabel>
-                      </FormItem>
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" className="w-full">
-              {t('login')}
-            </Button>
+            <div className="grid grid-cols-2 gap-4">
+              <Button type="button" onClick={() => onSubmit('teacher')} variant="outline">
+                {t('login')} as {t('teacher')}
+              </Button>
+              <Button type="button" onClick={() => onSubmit('admin')}>
+                {t('login')} as {t('admin')}
+              </Button>
+            </div>
           </form>
         </Form>
       </CardContent>
