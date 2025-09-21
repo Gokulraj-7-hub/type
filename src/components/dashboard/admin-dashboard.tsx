@@ -24,7 +24,7 @@ export function AdminDashboard() {
 
   const stats = [
     { label: t('totalSchools'), value: '1,250', icon: Building },
-    { label: t('totalStudents'), value: students.length.toLocaleString(), icon: Users },
+    { label: t('totalStudents'), value: students.length, icon: Users },
     { label: 'Overall Attendance', value: '88.5%', icon: Percent },
   ];
 
