@@ -11,14 +11,15 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
-import { classInfo } from '@/lib/data';
 import { Calendar, Users, UserCheck, UserX } from 'lucide-react';
 import Link from 'next/link';
 import { GenerateInsights } from './generate-insights';
+import { useApp } from '@/hooks/use-app';
 
 export function TeacherDashboard() {
   const { t } = useTranslation();
   const [today, setToday] = useState('');
+  const { students } = useApp();
 
   useEffect(() => {
     setToday(new Date().toLocaleDateString(undefined, {
@@ -28,21 +29,24 @@ export function TeacherDashboard() {
     }));
   }, []);
 
+  const presentStudents = students.filter(s => s.status === 'present').length;
+  const absentStudents = students.length - presentStudents;
+
   const stats = [
     {
       label: t('totalStudents'),
-      value: classInfo.totalStudents,
+      value: students.length,
       icon: Users,
     },
     {
       label: t('presentToday'),
-      value: classInfo.presentToday,
+      value: presentStudents,
       icon: UserCheck,
       color: 'text-green-500',
     },
     {
       label: t('absentToday'),
-      value: classInfo.absentToday,
+      value: absentStudents,
       icon: UserX,
       color: 'text-red-500',
     },
@@ -54,7 +58,7 @@ export function TeacherDashboard() {
         <CardHeader>
           <CardTitle className="text-2xl">{t('dashboard')}</CardTitle>
           <CardDescription>
-            {t('classInfo')}: {classInfo.name}
+            {t('classInfo')}: Class 10-B
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center gap-4 p-10 text-center">

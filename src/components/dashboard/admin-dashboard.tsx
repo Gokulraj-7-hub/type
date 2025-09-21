@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -12,16 +13,18 @@ import { Building, Users, Percent } from 'lucide-react';
 import { Button } from '../ui/button';
 import dynamic from 'next/dynamic';
 import { ChartCardSkeleton } from '../shared/chart-card';
+import { useApp } from '@/hooks/use-app';
 
 const DistrictAttendanceChart = dynamic(() => import('./charts/district-attendance-chart').then(mod => mod.DistrictAttendanceChart), { ssr: false, loading: () => <ChartCardSkeleton /> });
 
 
 export function AdminDashboard() {
   const { t } = useTranslation();
+  const { students } = useApp();
 
   const stats = [
     { label: t('totalSchools'), value: '1,250', icon: Building },
-    { label: t('totalStudents'), value: '8,50,000', icon: Users },
+    { label: t('totalStudents'), value: students.length.toLocaleString(), icon: Users },
     { label: 'Overall Attendance', value: '88.5%', icon: Percent },
   ];
 
