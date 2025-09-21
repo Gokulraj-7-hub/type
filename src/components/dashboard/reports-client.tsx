@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useApp } from '@/hooks/use-app';
@@ -25,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { students, districtAttendance } from '@/lib/data';
+import { districtAttendance } from '@/lib/data';
 import { useTranslation } from '@/hooks/use-translation';
 import { Download } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -40,6 +41,7 @@ const DistrictAttendanceChart = dynamic(() => import('./charts/district-attendan
 function TeacherReports() {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const { students } = useApp();
 
   const handleExportCSV = () => {
     downloadCSV(students, 'student-attendance');
