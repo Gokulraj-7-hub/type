@@ -19,7 +19,7 @@ import { useTranslation } from '@/hooks/use-translation';
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider defaultOpen={false}>
       <Sidebar>
         <SidebarHeader>
           <Logo />
