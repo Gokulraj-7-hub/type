@@ -57,5 +57,6 @@
     "attendanceAnalysis": "Attendance Analysis",
     "close": "Close",
     "dashboard": "Dashboard",
-    "selectRole": "Select your role"
+    "selectRole": "Select your role",
+    "section": "Section"
 }

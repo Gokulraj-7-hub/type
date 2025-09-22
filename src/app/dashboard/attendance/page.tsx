@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -19,6 +19,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+  } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from '@/hooks/use-translation';
 import { useToast } from '@/hooks/use-toast';
@@ -58,7 +65,6 @@ function ScanFace({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
       if (videoRef.current) {
-        // Stop any existing stream
         if (videoRef.current.srcObject) {
             (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
         }
@@ -250,7 +256,7 @@ function ScanQR({
               title: 'QR Code Scanned',
               description: `${student?.name} marked as present.`,
             });
-            setIsDialogOpen(false); // Close dialog on successful scan
+            setIsDialogOpen(false); 
           } else {
             toast({
               variant: 'destructive',
@@ -268,7 +274,6 @@ function ScanQR({
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
         if (videoRef.current) {
-            // Stop any existing stream
             if (videoRef.current.srcObject) {
                 (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
             }
@@ -323,7 +328,7 @@ function ScanQR({
             <video
               ref={videoRef}
               className="w-full aspect-video rounded-md bg-muted"
-              playsInline // Important for iOS
+              playsInline
               muted
             />
             <canvas ref={canvasRef} className="hidden" />
@@ -354,6 +359,25 @@ export default function AttendancePage() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const router = useRouter();
+
+  const [selectedClass, setSelectedClass] = useState<string>('');
+  const [selectedSection, setSelectedSection] = useState<string>('');
+
+  const availableClasses = useMemo(() => [...new Set(students.map(s => s.class))], [students]);
+  const availableSections = useMemo(() => [...new Set(students.filter(s => s.class === selectedClass).map(s => s.section))], [students, selectedClass]);
+
+  useEffect(() => {
+    setSelectedSection('');
+  }, [selectedClass]);
+
+  const filteredStudents = useMemo(() => {
+    return students.filter(student => {
+        const classMatch = !selectedClass || student.class === selectedClass;
+        const sectionMatch = !selectedSection || student.section === selectedSection;
+        return classMatch && sectionMatch;
+    });
+  }, [students, selectedClass, selectedSection]);
+
 
   const handleStatusChange = (studentId: string, checked: boolean) => {
     setStudents((prevStudents) =>
@@ -386,7 +410,7 @@ export default function AttendancePage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>{t('attendanceMarking')}</CardTitle>
@@ -397,6 +421,32 @@ export default function AttendancePage() {
                 <CardContent className="space-y-4">
                     <ScanFace onStudentsIdentified={handleStudentsIdentified} />
                     <ScanQR onStudentIdentified={(studentId) => handleStatusChange(studentId, true)} />
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>{t('filterBy')}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <Select value={selectedClass} onValueChange={setSelectedClass}>
+                        <SelectTrigger>
+                            <SelectValue placeholder={t('class')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                           {availableClasses.map(c => <SelectItem key={c} value={c}>Class {c}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                     <Select value={selectedSection} onValueChange={setSelectedSection} disabled={!selectedClass}>
+                        <SelectTrigger>
+                            <SelectValue placeholder={t('section')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                           {availableSections.map(s => <SelectItem key={s} value={s}>Section {s}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <Button variant="outline" onClick={() => { setSelectedClass(''); setSelectedSection(''); }} disabled={!selectedClass && !selectedSection}>
+                        Clear Filters
+                    </Button>
                 </CardContent>
             </Card>
         </div>
@@ -410,14 +460,18 @@ export default function AttendancePage() {
                 <Table>
                 <TableHeader>
                     <TableRow>
+                    <TableHead>Roll No.</TableHead>
                     <TableHead>{t('studentName')}</TableHead>
+                    <TableHead>{t('class')}</TableHead>
                     <TableHead className="text-right">{t('status')}</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {students.map((student) => (
+                    {filteredStudents.map((student) => (
                     <TableRow key={student.id}>
+                        <TableCell>{student.rollNumber}</TableCell>
                         <TableCell className="font-medium">{student.name}</TableCell>
+                        <TableCell>{student.class}-{student.section}</TableCell>
                         <TableCell className="flex items-center justify-end gap-2">
                             <span className={`text-xs font-semibold ${student.status === 'present' ? 'text-green-600' : 'text-red-600'}`}>
                                 {student.status === 'present' ? (

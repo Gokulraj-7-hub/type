@@ -23,6 +23,9 @@ type FacingMode = 'user' | 'environment';
 export default function StudentManagementPage() {
   const { students, addStudent, updateStudent, removeStudent, isLoading: areStudentsLoading } = useApp();
   const [newStudentName, setNewStudentName] = useState('');
+  const [newStudentRoll, setNewStudentRoll] = useState('');
+  const [newStudentClass, setNewStudentClass] = useState('');
+  const [newStudentSection, setNewStudentSection] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [isCapturing, setIsCapturing] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
@@ -41,7 +44,10 @@ export default function StudentManagementPage() {
 
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
-  const [editedName, setEditedName] = useState("");
+  const [editedName, setEditedName] = useState('');
+  const [editedRoll, setEditedRoll] = useState('');
+  const [editedClass, setEditedClass] = useState('');
+  const [editedSection, setEditedSection] = useState('');
 
 
   const getCameraStream = useCallback(async (mode: FacingMode) => {
@@ -50,7 +56,6 @@ export default function StudentManagementPage() {
       setHasCameraPermission(true);
 
       if (videoRef.current) {
-        // Stop any existing stream
         if (videoRef.current.srcObject) {
             (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
         }
@@ -101,11 +106,11 @@ export default function StudentManagementPage() {
   };
   
   const handleRegisterStudent = async () => {
-    if (!newStudentName.trim()) {
+    if (!newStudentName.trim() || !newStudentRoll.trim() || !newStudentClass.trim() || !newStudentSection.trim()) {
       toast({
         variant: 'destructive',
         title: 'Registration Failed',
-        description: 'Please provide a name for the student.',
+        description: 'Please fill out all student details.',
       });
       return;
     }
@@ -123,6 +128,9 @@ export default function StudentManagementPage() {
 
     const newStudentData = {
       name: newStudentName,
+      rollNumber: newStudentRoll,
+      class: newStudentClass,
+      section: newStudentSection,
       photos: photos,
       status: 'absent' as const,
       attendance: 100,
@@ -134,6 +142,9 @@ export default function StudentManagementPage() {
       addStudent(newStudent);
       setLastRegisteredStudent(newStudent);
       setNewStudentName('');
+      setNewStudentRoll('');
+      setNewStudentClass('');
+      setNewStudentSection('');
       setPhotos([]);
 
       toast({
@@ -154,18 +165,28 @@ export default function StudentManagementPage() {
   const handleEditStudent = (student: Student) => {
     setEditingStudent(student);
     setEditedName(student.name);
+    setEditedRoll(student.rollNumber);
+    setEditedClass(student.class);
+    setEditedSection(student.section);
     setIsEditDialogOpen(true);
   };
 
   const handleUpdateStudent = async () => {
-    if (!editingStudent || !editedName.trim()) return;
+    if (!editingStudent || !editedName.trim() || !editedRoll.trim() || !editedClass.trim() || !editedSection.trim()) return;
+
+    const updatedData = { 
+        name: editedName,
+        rollNumber: editedRoll,
+        class: editedClass,
+        section: editedSection
+    };
 
     try {
-      await updateStudentService(editingStudent.id, { name: editedName });
-      updateStudent(editingStudent.id, { name: editedName });
+      await updateStudentService(editingStudent.id, updatedData);
+      updateStudent(editingStudent.id, updatedData);
       toast({
         title: 'Student Updated',
-        description: `The student's name has been updated to ${editedName}.`,
+        description: `The student's information has been updated.`,
       });
       setIsEditDialogOpen(false);
       setEditingStudent(null);
@@ -223,6 +244,9 @@ export default function StudentManagementPage() {
     setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
   };
 
+  const isFormFilled = newStudentName && newStudentRoll && newStudentClass && newStudentSection && photos.length === 3;
+
+
   return (
     <>
     <div className="grid gap-6 lg:grid-cols-3">
@@ -230,17 +254,46 @@ export default function StudentManagementPage() {
         <Card>
           <CardHeader>
             <CardTitle className='flex items-center gap-2'><UserPlus /> Register New Student</CardTitle>
-            <CardDescription>Enter the student's name and capture three photos: front, left, and right profiles.</CardDescription>
+            <CardDescription>Enter the student's details and capture three profile photos.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="student-name">Student Name</Label>
-              <Input 
-                id="student-name" 
-                placeholder="Enter student's full name" 
-                value={newStudentName}
-                onChange={(e) => setNewStudentName(e.target.value)}
-              />
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="student-name">Student Name</Label>
+                  <Input 
+                    id="student-name" 
+                    placeholder="Full name" 
+                    value={newStudentName}
+                    onChange={(e) => setNewStudentName(e.target.value)}
+                  />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="student-roll">Roll Number</Label>
+                  <Input 
+                    id="student-roll" 
+                    placeholder="e.g., 101" 
+                    value={newStudentRoll}
+                    onChange={(e) => setNewStudentRoll(e.target.value)}
+                  />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="student-class">Class</Label>
+                  <Input 
+                    id="student-class" _
+                    placeholder="e.g., 10" 
+                    value={newStudentClass}
+                    onChange={(e) => setNewStudentClass(e.target.value)}
+                  />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="student-section">Section</Label>
+                  <Input 
+                    id="student-section" 
+                    placeholder="e.g., B" 
+                    value={newStudentSection}
+                    onChange={(e) => setNewStudentSection(e.target.value)}
+                  />
+                </div>
             </div>
             
             {isCapturing ? (
@@ -305,7 +358,7 @@ export default function StudentManagementPage() {
 
           </CardContent>
           <CardFooter>
-            <Button className="w-full" size="lg" onClick={handleRegisterStudent} disabled={isRegistering || !newStudentName || photos.length < 3}>
+            <Button className="w-full" size="lg" onClick={handleRegisterStudent} disabled={isRegistering || !isFormFilled}>
               {isRegistering ? (
                   <Loader2 className="mr-2 animate-spin" />
               ) : (
@@ -332,7 +385,9 @@ export default function StudentManagementPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Roll No.</TableHead>
                   <TableHead>Name</TableHead>
+                  <TableHead>Class</TableHead>
                   <TableHead>Photos</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -340,7 +395,9 @@ export default function StudentManagementPage() {
               <TableBody>
                 {students.map((student) => (
                   <TableRow key={student.id}>
+                    <TableCell>{student.rollNumber}</TableCell>
                     <TableCell className="font-medium">{student.name}</TableCell>
+                    <TableCell>{student.class}-{student.section}</TableCell>
                     <TableCell>
                       {student.photos && student.photos.length >= 3 ? (
                         <CheckCircle className="h-5 w-5 text-green-500" />
@@ -413,18 +470,47 @@ export default function StudentManagementPage() {
             <DialogHeader>
                 <DialogTitle>Edit Student</DialogTitle>
                 <DialogDescription>
-                    Update the student's name below. Photo data cannot be changed.
+                    Update the student's information below. Photo data cannot be changed.
                 </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                    <Label htmlFor="edit-student-name">Student Name</Label>
-                    <Input 
-                        id="edit-student-name"
-                        value={editedName}
-                        onChange={(e) => setEditedName(e.target.value)}
-                        placeholder="Enter student's full name"
-                    />
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="edit-student-name">Student Name</Label>
+                        <Input 
+                            id="edit-student-name"
+                            value={editedName}
+                            onChange={(e) => setEditedName(e.target.value)}
+                            placeholder="Enter student's full name"
+                        />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="edit-student-roll">Roll Number</Label>
+                        <Input 
+                            id="edit-student-roll"
+                            value={editedRoll}
+                            onChange={(e) => setEditedRoll(e.target.value)}
+                            placeholder="e.g., 101"
+                        />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="edit-student-class">Class</Label>
+                        <Input 
+                            id="edit-student-class"
+                            value={editedClass}
+                            onChange={(e) => setEditedClass(e.target.value)}
+                            placeholder="e.g., 10"
+                        />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="edit-student-section">Section</Label>
+                        <Input 
+                            id="edit-student-section"
+                            value={editedSection}
+                            onChange={(e) => setEditedSection(e.target.value)}
+                            placeholder="e.g., B"
+                        />
+                    </div>
                 </div>
             </div>
             <DialogFooter>

@@ -1,13 +1,23 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
 import type { Student } from '@/lib/types';
-import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, updateDoc } from 'firebase/firestore';
+import { collection, getDocs, addDoc, doc, setDoc, deleteDoc, updateDoc, query, where } from 'firebase/firestore';
 
-export async function getStudents(): Promise<Student[]> {
+export async function getStudents(filters?: { class?: string; section?: string }): Promise<Student[]> {
   try {
     const studentsCollection = collection(db, 'students');
-    const studentSnapshot = await getDocs(studentsCollection);
+    let q = query(studentsCollection);
+
+    if (filters?.class) {
+      q = query(q, where('class', '==', filters.class));
+    }
+    if (filters?.section) {
+      q = query(q, where('section', '==', filters.section));
+    }
+
+    const studentSnapshot = await getDocs(q);
     const studentList = studentSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student));
     return studentList;
   } catch (error) {

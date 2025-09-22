@@ -18,6 +18,7 @@ interface AppContextType {
   removeStudent: (id: string) => void;
   setStudents: React.Dispatch<React.SetStateAction<Student[]>>;
   isLoading: boolean;
+  refreshStudents: (filters?: { class?: string; section?: string }) => Promise<void>;
 }
 
 export const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -28,19 +29,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadStudents() {
-      setIsLoading(true);
-      try {
-        const fetchedStudents = await fetchStudents();
-        setStudents(fetchedStudents);
-      } catch (error) {
-        console.error("Failed to load students:", error);
-      } finally {
-        setIsLoading(false);
-      }
+  const refreshStudents = async (filters?: { class?: string; section?: string }) => {
+    setIsLoading(true);
+    try {
+      const fetchedStudents = await fetchStudents(filters);
+      setStudents(fetchedStudents);
+    } catch (error) {
+      console.error("Failed to load students:", error);
+    } finally {
+      setIsLoading(false);
     }
-    loadStudents();
+  };
+
+  useEffect(() => {
+    refreshStudents();
   }, []);
 
   const addStudent = (student: Student) => {
@@ -67,6 +69,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       removeStudent,
       setStudents,
       isLoading,
+      refreshStudents
     }),
     [role, language, students, isLoading]
   );
