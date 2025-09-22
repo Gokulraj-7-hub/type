@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -66,7 +67,7 @@ export function LoginForm() {
         <div className="mx-auto mb-4">
           <Logo />
         </div>
-        <CardTitle className="text-2xl font-bold tracking-tight">
+        <CardTitle>
           {t('shikshaAttendanceSystem')}
         </CardTitle>
         <CardDescription>{t('login')}</CardDescription>
@@ -101,7 +102,7 @@ export function LoginForm() {
               )}
             />
             <div className="grid grid-cols-2 gap-4">
-              <Button type="button" onClick={() => onSubmit('teacher')} variant="outline">
+              <Button type="button" onClick={() => onSubmit('teacher')} variant="secondary">
                 {t('login')} as {t('teacher')}
               </Button>
               <Button type="button" onClick={() => onSubmit('admin')}>
