@@ -33,9 +33,11 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Camera, Loader2, UserCheck, UserX, QrCode } from 'lucide-react';
+import { Camera, Loader2, UserCheck, UserX, QrCode, SwitchCamera } from 'lucide-react';
 import { identifyStudent } from '@/ai/flows/identify-student-flow';
 import jsQR from 'jsqr';
+
+type FacingMode = 'user' | 'environment';
 
 function ScanFace({
   onStudentsIdentified,
@@ -50,30 +52,36 @@ function ScanFace({
   const { students } = useApp();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const [facingMode, setFacingMode] = useState<FacingMode>('user');
+
+  const getCameraStream = useCallback(async (mode: FacingMode) => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
+      if (videoRef.current) {
+        // Stop any existing stream
+        if (videoRef.current.srcObject) {
+            (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+        }
+        videoRef.current.srcObject = stream;
+      }
+      setHasCameraPermission(true);
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description:
+          'Please enable camera permissions in your browser settings.',
+      });
+    }
+  }, [toast]);
+
 
   useEffect(() => {
-    if (!isDialogOpen) return;
-
-    const getCameraPermission = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-        setHasCameraPermission(true);
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Access Denied',
-          description:
-            'Please enable camera permissions in your browser settings.',
-        });
-      }
-    };
-
-    getCameraPermission();
+    if (isDialogOpen) {
+      getCameraStream(facingMode);
+    }
 
     return () => {
       if (videoRef.current && videoRef.current.srcObject) {
@@ -81,7 +89,7 @@ function ScanFace({
         stream.getTracks().forEach((track) => track.stop());
       }
     };
-  }, [isDialogOpen, toast]);
+  }, [isDialogOpen, facingMode, getCameraStream]);
 
   const handleCapture = async () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -130,6 +138,10 @@ function ScanFace({
     }
   };
 
+  const handleSwitchCamera = () => {
+    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+  };
+
   return (
     <>
       <Button onClick={() => setIsDialogOpen(true)} className="w-full">
@@ -152,6 +164,7 @@ function ScanFace({
               className="w-full aspect-video rounded-md bg-muted"
               autoPlay
               muted
+              playsInline
             />
             <canvas ref={canvasRef} className="hidden" />
             {isScanning && (
@@ -159,6 +172,12 @@ function ScanFace({
                 <Loader2 className="h-12 w-12 text-white animate-spin" />
               </div>
             )}
+             {hasCameraPermission && (
+                <Button onClick={handleSwitchCamera} variant="outline" size="icon" className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 border-none text-white">
+                    <SwitchCamera />
+                    <span className="sr-only">Switch Camera</span>
+                </Button>
+             )}
           </div>
           {hasCameraPermission === false && (
             <Alert variant="destructive">
@@ -202,6 +221,7 @@ function ScanQR({
   const { students } = useApp();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const [facingMode, setFacingMode] = useState<FacingMode>('environment');
 
   const scanQRCode = useCallback(() => {
     if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
@@ -244,24 +264,29 @@ function ScanQR({
     animationFrameId.current = requestAnimationFrame(scanQRCode);
   }, [students, onStudentIdentified, toast]);
 
-
-  useEffect(() => {
-    if (isDialogOpen) {
-      const getCameraPermission = async () => {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-          if (videoRef.current) {
+  const getCameraStream = useCallback(async (mode: FacingMode) => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
+        if (videoRef.current) {
+            // Stop any existing stream
+            if (videoRef.current.srcObject) {
+                (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+            }
             videoRef.current.srcObject = stream;
             videoRef.current.play();
             animationFrameId.current = requestAnimationFrame(scanQRCode);
-          }
-          setHasCameraPermission(true);
-        } catch (error) {
-          console.error('Error accessing camera:', error);
-          setHasCameraPermission(false);
         }
-      };
-      getCameraPermission();
+        setHasCameraPermission(true);
+    } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+    }
+  }, [scanQRCode]);
+
+
+  useEffect(() => {
+    if (isDialogOpen) {
+        getCameraStream(facingMode);
     }
 
     return () => {
@@ -273,7 +298,11 @@ function ScanQR({
         stream.getTracks().forEach((track) => track.stop());
       }
     };
-  }, [isDialogOpen, scanQRCode]);
+  }, [isDialogOpen, facingMode, getCameraStream]);
+
+  const handleSwitchCamera = () => {
+    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+  };
 
   return (
     <>
@@ -298,6 +327,12 @@ function ScanQR({
               muted
             />
             <canvas ref={canvasRef} className="hidden" />
+            {hasCameraPermission && (
+                <Button onClick={handleSwitchCamera} variant="outline" size="icon" className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 border-none text-white">
+                    <SwitchCamera />
+                    <span className="sr-only">Switch Camera</span>
+                </Button>
+            )}
           </div>
           {hasCameraPermission === false && (
             <Alert variant="destructive">

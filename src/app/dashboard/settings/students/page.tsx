@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import type { Student } from '@/lib/types';
-import { UserPlus, Users, Camera, CheckCircle, XCircle, QrCode, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { UserPlus, Users, Camera, CheckCircle, XCircle, QrCode, Loader2, Pencil, Trash2, SwitchCamera } from 'lucide-react';
 import { useApp } from '@/hooks/use-app';
 import { addStudent as addStudentService, updateStudent as updateStudentService, deleteStudent as deleteStudentService } from '@/services/student-service';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import QRCode from 'qrcode';
 
+type FacingMode = 'user' | 'environment';
 
 export default function StudentManagementPage() {
   const { students, addStudent, updateStudent, removeStudent, isLoading: areStudentsLoading } = useApp();
@@ -27,6 +28,7 @@ export default function StudentManagementPage() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [lastRegisteredStudent, setLastRegisteredStudent] = useState<Student | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
+  const [facingMode, setFacingMode] = useState<FacingMode>('user');
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -42,37 +44,35 @@ export default function StudentManagementPage() {
   const [editedName, setEditedName] = useState("");
 
 
-  useEffect(() => {
-    if (!isCapturing) {
-      if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach((track) => track.stop());
-        videoRef.current.srcObject = null;
-      }
-      return;
-    }
+  const getCameraStream = useCallback(async (mode: FacingMode) => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
+      setHasCameraPermission(true);
 
-    const getCameraPermission = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        setHasCameraPermission(true);
-
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+      if (videoRef.current) {
+        // Stop any existing stream
+        if (videoRef.current.srcObject) {
+            (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
         }
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Access Denied',
-          description: 'Please enable camera permissions in your browser settings.',
-        });
-        setIsCapturing(false);
+        videoRef.current.srcObject = stream;
       }
-    };
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description: 'Please enable camera permissions in your browser settings.',
+      });
+      setIsCapturing(false);
+    }
+  }, [toast]);
 
-    getCameraPermission();
+
+  useEffect(() => {
+    if (isCapturing) {
+      getCameraStream(facingMode);
+    }
 
     return () => {
       if (videoRef.current && videoRef.current.srcObject) {
@@ -80,7 +80,7 @@ export default function StudentManagementPage() {
         stream.getTracks().forEach((track) => track.stop());
       }
     };
-  }, [isCapturing, toast]);
+  }, [isCapturing, facingMode, getCameraStream]);
 
   const handleCapturePhoto = () => {
     if (!videoRef.current || !canvasRef.current || photos.length >= 3) return;
@@ -218,6 +218,10 @@ export default function StudentManagementPage() {
       });
     }
   }
+  
+  const handleSwitchCamera = () => {
+    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+  };
 
   return (
     <>
@@ -242,8 +246,14 @@ export default function StudentManagementPage() {
             {isCapturing ? (
               <div className="space-y-4">
                  <div className="relative">
-                  <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted />
+                  <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted playsInline />
                   <canvas ref={canvasRef} className="hidden" />
+                  {hasCameraPermission && (
+                      <Button onClick={handleSwitchCamera} variant="outline" size="icon" className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 border-none text-white">
+                          <SwitchCamera />
+                          <span className="sr-only">Switch Camera</span>
+                      </Button>
+                  )}
                 </div>
                 {hasCameraPermission === false && (
                     <Alert variant="destructive">
