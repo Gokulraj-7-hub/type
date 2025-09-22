@@ -279,7 +279,7 @@ export default function StudentManagementPage() {
                  <div className="space-y-2">
                   <Label htmlFor="student-class">Class</Label>
                   <Input 
-                    id="student-class" _
+                    id="student-class"
                     placeholder="e.g., 10" 
                     value={newStudentClass}
                     onChange={(e) => setNewStudentClass(e.target.value)}
