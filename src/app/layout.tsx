@@ -7,7 +7,7 @@ import { AppProvider } from '@/context/app-provider';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Shiksha Attendance',
+  title: 'ShikshaTrack Attendance',
   description: 'A modern attendance system for schools.',
 };
 

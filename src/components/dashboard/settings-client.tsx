@@ -45,7 +45,7 @@ export function SettingsClient() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">{t('email')}</Label>
-              <Input id="email" type="email" defaultValue="user@shiksha.com" readOnly />
+              <Input id="email" type="email" defaultValue="user@shikshatrack.com" readOnly />
             </div>
             <div className="space-y-2">
               <Label>{t('language')}</Label>

@@ -35,7 +35,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </Avatar>
             <div className="flex flex-col text-sm">
                 <span className="font-medium">User</span>
-                <span className="text-muted-foreground">user@shiksha.com</span>
+                <span className="text-muted-foreground">user@shikshatrack.com</span>
             </div>
             <Button variant="ghost" size="icon" asChild>
                 <Link href="/">

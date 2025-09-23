@@ -32,7 +32,7 @@ export function GenerateInsights() {
       const attendanceData = JSON.stringify(students.map(s => ({ name: s.name, attendance_percentage: s.attendance, last_seen: s.lastSeen })));
       const result = await generateAttendanceInsights({
         attendanceData: attendanceData,
-        schoolName: 'Shiksha Public School',
+        schoolName: 'ShikshaTrack Public School',
       });
       setInsights(result.insights);
     } catch (error) {
