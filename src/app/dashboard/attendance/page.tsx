@@ -130,13 +130,21 @@ function ScanFace({
             description: 'Could not recognize any students. Please try again.',
           });
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Error identifying student:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Identification Error',
-          description: 'An error occurred during face recognition.',
-        });
+        if (error.message?.includes('503')) {
+             toast({
+                variant: 'destructive',
+                title: 'Service Unavailable',
+                description: 'The face recognition service is currently overloaded. Please try again in a few moments.',
+            });
+        } else {
+            toast({
+              variant: 'destructive',
+              title: 'Identification Error',
+              description: 'An error occurred during face recognition.',
+            });
+        }
       } finally {
         setIsScanning(false);
         setIsDialogOpen(false);
@@ -235,14 +243,13 @@ function ScanQR({
         animationFrameId.current = undefined;
     }
     if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
+        (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
         videoRef.current.srcObject = null;
     }
   }, []);
 
   const scanQRCode = useCallback(() => {
-    if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
+    if (videoRef.current?.HAVE_ENOUGH_DATA && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
       const context = canvas.getContext('2d');
@@ -279,11 +286,11 @@ function ScanQR({
         }
       }
     }
-    if (isDialogOpen && animationFrameId.current !== undefined) {
+    if (animationFrameId.current !== undefined) {
         animationFrameId.current = requestAnimationFrame(scanQRCode);
     }
-  }, [students, onStudentIdentified, toast, isDialogOpen]);
-
+  }, [students, onStudentIdentified, toast]);
+  
   const getCameraStream = useCallback(async (mode: FacingMode) => {
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
@@ -303,8 +310,6 @@ function ScanQR({
   useEffect(() => {
     if (isDialogOpen) {
         getCameraStream(facingMode);
-    } else {
-        stopScanning();
     }
 
     return () => {
@@ -318,6 +323,9 @@ function ScanQR({
 
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
+    if (!open) {
+        stopScanning();
+    }
   }
 
   return (
@@ -378,8 +386,18 @@ export default function AttendancePage() {
   const availableSections = useMemo(() => [...new Set(students.filter(s => s.class === selectedClass).map(s => s.section))], [students, selectedClass]);
 
   useEffect(() => {
-    setSelectedSection('');
-  }, [selectedClass]);
+    if (availableClasses.length > 0 && !availableClasses.includes(selectedClass)) {
+      setSelectedClass('');
+    }
+  }, [availableClasses, selectedClass]);
+
+  useEffect(() => {
+    if (availableSections.length > 0 && !availableSections.includes(selectedSection)) {
+        setSelectedSection('');
+    } else if (availableSections.length === 0) {
+        setSelectedSection('');
+    }
+  }, [availableSections, selectedSection]);
 
   const filteredStudents = useMemo(() => {
     return students.filter(student => {
