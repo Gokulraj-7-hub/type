@@ -235,7 +235,8 @@ function ScanQR({
         animationFrameId.current = undefined;
     }
     if (videoRef.current && videoRef.current.srcObject) {
-        (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
         videoRef.current.srcObject = null;
     }
   }, []);
@@ -278,7 +279,7 @@ function ScanQR({
         }
       }
     }
-    if (isDialogOpen) {
+    if (isDialogOpen && animationFrameId.current !== undefined) {
         animationFrameId.current = requestAnimationFrame(scanQRCode);
     }
   }, [students, onStudentIdentified, toast, isDialogOpen]);
@@ -287,9 +288,6 @@ function ScanQR({
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
         if (videoRef.current) {
-            if (videoRef.current.srcObject) {
-                (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-            }
             videoRef.current.srcObject = stream;
             videoRef.current.play();
             animationFrameId.current = requestAnimationFrame(scanQRCode);
@@ -320,9 +318,6 @@ function ScanQR({
 
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
-    if (!open) {
-      stopScanning();
-    }
   }
 
   return (
