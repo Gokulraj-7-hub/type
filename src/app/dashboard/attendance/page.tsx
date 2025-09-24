@@ -229,6 +229,17 @@ function ScanQR({
   const { t } = useTranslation();
   const [facingMode, setFacingMode] = useState<FacingMode>('environment');
 
+  const stopScanning = useCallback(() => {
+    if (animationFrameId.current) {
+        cancelAnimationFrame(animationFrameId.current);
+        animationFrameId.current = undefined;
+    }
+    if (videoRef.current && videoRef.current.srcObject) {
+        (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+        videoRef.current.srcObject = null;
+    }
+  }, []);
+
   const scanQRCode = useCallback(() => {
     if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
       const video = videoRef.current;
@@ -267,8 +278,10 @@ function ScanQR({
         }
       }
     }
-    animationFrameId.current = requestAnimationFrame(scanQRCode);
-  }, [students, onStudentIdentified, toast]);
+    if (isDialogOpen) {
+        animationFrameId.current = requestAnimationFrame(scanQRCode);
+    }
+  }, [students, onStudentIdentified, toast, isDialogOpen]);
 
   const getCameraStream = useCallback(async (mode: FacingMode) => {
     try {
@@ -292,22 +305,25 @@ function ScanQR({
   useEffect(() => {
     if (isDialogOpen) {
         getCameraStream(facingMode);
+    } else {
+        stopScanning();
     }
 
     return () => {
-      if (animationFrameId.current) {
-        cancelAnimationFrame(animationFrameId.current);
-      }
-      if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach((track) => track.stop());
-      }
+      stopScanning();
     };
-  }, [isDialogOpen, facingMode, getCameraStream]);
+  }, [isDialogOpen, facingMode, getCameraStream, stopScanning]);
 
   const handleSwitchCamera = () => {
     setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
   };
+
+  const handleOpenChange = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      stopScanning();
+    }
+  }
 
   return (
     <>
@@ -316,7 +332,7 @@ function ScanQR({
         {t('scanQR')}
       </Button>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Scan Student QR Code</DialogTitle>
