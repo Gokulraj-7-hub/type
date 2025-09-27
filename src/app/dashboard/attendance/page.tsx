@@ -82,8 +82,14 @@ function ScanFace({
 
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
-    if (!open) {
-      setServiceError(null);
+    if (open) {
+      setServiceError(null); // Reset error when dialog opens
+    } else {
+      // Ensure camera is off when dialog is closed
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach((track) => track.stop());
+      }
     }
   }
 
@@ -127,7 +133,7 @@ function ScanFace({
             title: 'Students Identified',
             description: `${identifiedNames.join(', ')} marked as present.`,
           });
-          setIsDialogOpen(false);
+          handleOpenChange(false);
         } else {
           toast({
             variant: 'destructive',
@@ -146,7 +152,7 @@ function ScanFace({
               title: 'Identification Error',
               description: 'An error occurred during face recognition.',
             });
-            setIsDialogOpen(false);
+            handleOpenChange(false);
         }
       } finally {
         setIsScanning(false);
@@ -198,7 +204,7 @@ function ScanFace({
           {serviceError && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Error</AlertTitle>
+              <AlertTitle>Service Error</AlertTitle>
               <AlertDescription>{serviceError}</AlertDescription>
             </Alert>
           )}
@@ -312,9 +318,7 @@ function ScanQR({
   }, [students, onStudentIdentified, toast]);
   
   const getCameraStream = useCallback(async (mode: FacingMode) => {
-    if (animationFrameId.current) {
-        cancelAnimationFrame(animationFrameId.current);
-    }
+    stopScanning(); // Stop any existing scan before starting a new one
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
         if (videoRef.current) {
@@ -330,7 +334,7 @@ function ScanQR({
         console.error('Error accessing camera:', error);
         setHasCameraPermission(false);
     }
-  }, [scanQRCode]);
+  }, [scanQRCode, stopScanning]);
 
 
   const handleOpenChange = (open: boolean) => {
@@ -564,3 +568,5 @@ export default function AttendancePage() {
     </div>
   );
 }
+
+    
