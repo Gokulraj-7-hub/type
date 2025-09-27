@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -65,25 +64,26 @@ function ScanFace({
 
   const getCameraStream = useCallback(async (mode: FacingMode) => {
     try {
+      // Ensure existing stream is stopped
+      if (videoRef.current && videoRef.current.srcObject) {
+        (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
+      }
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
       if (videoRef.current) {
-        if (videoRef.current.srcObject) {
-            (videoRef.current.srcObject as MediaStream).getTracks().forEach(track => track.stop());
-        }
         videoRef.current.srcObject = stream;
       }
       setHasCameraPermission(true);
     } catch (error) {
       console.error('Error accessing camera:', error);
       setHasCameraPermission(false);
-      setServiceError('Camera access denied. Please enable camera permissions in your browser settings.');
     }
   }, []);
 
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
     if (open) {
-      setServiceError(null); // Reset error when dialog opens
+      setServiceError(null);
+      getCameraStream(facingMode);
     } else {
       // Ensure camera is off when dialog is closed
       if (videoRef.current && videoRef.current.srcObject) {
@@ -161,7 +161,11 @@ function ScanFace({
   };
 
   const handleSwitchCamera = () => {
-    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+    setFacingMode(prev => {
+        const newMode = prev === 'user' ? 'environment' : 'user';
+        getCameraStream(newMode);
+        return newMode;
+    });
   };
 
   return (
@@ -204,11 +208,11 @@ function ScanFace({
           {serviceError && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Service Error</AlertTitle>
+              <AlertTitle>Service Unavailable</AlertTitle>
               <AlertDescription>{serviceError}</AlertDescription>
             </Alert>
           )}
-          {hasCameraPermission === false && (
+          {hasCameraPermission === false && !serviceError && (
             <Alert variant="destructive">
               <AlertTitle>Camera Access Required</AlertTitle>
               <AlertDescription>
@@ -568,3 +572,5 @@ export default function AttendancePage() {
     </div>
   );
 }
+
+    
