@@ -41,7 +41,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import { Camera, Loader2, UserCheck, UserX, QrCode, SwitchCamera } from 'lucide-react';
+import { Camera, Loader2, UserCheck, UserX, QrCode, SwitchCamera, AlertCircle } from 'lucide-react';
 import { identifyStudent } from '@/ai/flows/identify-student-flow';
 import jsQR from 'jsqr';
 
@@ -61,6 +61,7 @@ function ScanFace({
   const { toast } = useToast();
   const { t } = useTranslation();
   const [facingMode, setFacingMode] = useState<FacingMode>('user');
+  const [serviceError, setServiceError] = useState<string | null>(null);
 
   const getCameraStream = useCallback(async (mode: FacingMode) => {
     try {
@@ -75,15 +76,16 @@ function ScanFace({
     } catch (error) {
       console.error('Error accessing camera:', error);
       setHasCameraPermission(false);
-      toast({
-        variant: 'destructive',
-        title: 'Camera Access Denied',
-        description:
-          'Please enable camera permissions in your browser settings.',
-      });
+      setServiceError('Camera access denied. Please enable camera permissions in your browser settings.');
     }
-  }, [toast]);
+  }, []);
 
+  const handleOpenChange = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      setServiceError(null);
+    }
+  }
 
   useEffect(() => {
     if (isDialogOpen) {
@@ -101,6 +103,7 @@ function ScanFace({
   const handleCapture = async () => {
     if (!videoRef.current || !canvasRef.current) return;
     setIsScanning(true);
+    setServiceError(null);
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -124,6 +127,7 @@ function ScanFace({
             title: 'Students Identified',
             description: `${identifiedNames.join(', ')} marked as present.`,
           });
+          setIsDialogOpen(false);
         } else {
           toast({
             variant: 'destructive',
@@ -134,22 +138,18 @@ function ScanFace({
       } catch (error: any) {
         console.error('Error identifying student:', error);
         const errorMessage = error.message || '';
-        if (errorMessage.includes('503') || errorMessage.includes('Service is currently unavailable')) {
-             toast({
-                variant: 'destructive',
-                title: 'Service Unavailable',
-                description: 'The face recognition service is currently overloaded. Please try again in a few moments.',
-            });
+        if (errorMessage.includes('503') || errorMessage.includes('Service is currently unavailable') || errorMessage.includes('model is overloaded')) {
+             setServiceError('The face recognition service is currently overloaded. Please try again in a few moments.');
         } else {
             toast({
               variant: 'destructive',
               title: 'Identification Error',
               description: 'An error occurred during face recognition.',
             });
+            setIsDialogOpen(false);
         }
       } finally {
         setIsScanning(false);
-        setIsDialogOpen(false);
       }
     }
   };
@@ -160,12 +160,12 @@ function ScanFace({
 
   return (
     <>
-      <Button onClick={() => setIsDialogOpen(true)} className="w-full">
+      <Button onClick={() => handleOpenChange(true)} className="w-full">
         <Camera className="mr-2" />
         {t('scanFace')}
       </Button>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Face Scan</DialogTitle>
@@ -195,6 +195,13 @@ function ScanFace({
                 </Button>
              )}
           </div>
+          {serviceError && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error</AlertTitle>
+              <AlertDescription>{serviceError}</AlertDescription>
+            </Alert>
+          )}
           {hasCameraPermission === false && (
             <Alert variant="destructive">
               <AlertTitle>Camera Access Required</AlertTitle>
@@ -256,7 +263,12 @@ function ScanQR({
       const canvas = canvasRef.current;
       const context = canvas.getContext('2d');
 
-      if (!video.videoHeight) return;
+      if (!video.videoHeight || !video.videoWidth) {
+        if (animationFrameId.current !== undefined) {
+          animationFrameId.current = requestAnimationFrame(scanQRCode);
+        }
+        return;
+      };
 
       canvas.height = video.videoHeight;
       canvas.width = video.videoWidth;
@@ -272,8 +284,9 @@ function ScanQR({
             if (code) {
                 const studentId = code.data;
                 const studentExists = students.some(s => s.id === studentId);
-
+                
                 if (studentExists) {
+                    stopScanning();
                     onStudentIdentified(studentId);
                     const student = students.find(s => s.id === studentId);
                     toast({
@@ -288,7 +301,6 @@ function ScanQR({
                         description: 'This QR code does not correspond to any student.',
                     });
                 }
-                stopScanning();
             }
         } catch (e) {
             console.error('jsQR error:', e);
@@ -338,6 +350,9 @@ function ScanQR({
 
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
+    if (!open) {
+      stopScanning();
+    }
   }
 
   return (
@@ -550,3 +565,5 @@ export default function AttendancePage() {
     </div>
   );
 }
+
+    
