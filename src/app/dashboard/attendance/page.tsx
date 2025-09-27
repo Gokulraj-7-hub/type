@@ -144,7 +144,7 @@ function ScanFace({
       } catch (error: any) {
         console.error('Error identifying student:', error);
         const errorMessage = error.message || '';
-        if (errorMessage.includes('503') || errorMessage.includes('Service is currently unavailable') || errorMessage.includes('model is overloaded')) {
+        if (errorMessage.includes('503') || errorMessage.toLowerCase().includes('service is currently unavailable') || errorMessage.toLowerCase().includes('model is overloaded')) {
              setServiceError('The face recognition service is currently overloaded. Please try again in a few moments.');
         } else {
             toast({
