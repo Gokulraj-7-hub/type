@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -132,7 +133,8 @@ function ScanFace({
         }
       } catch (error: any) {
         console.error('Error identifying student:', error);
-        if (error.message?.includes('503')) {
+        const errorMessage = error.message || '';
+        if (errorMessage.includes('503') || errorMessage.includes('Service is currently unavailable')) {
              toast({
                 variant: 'destructive',
                 title: 'Service Unavailable',
@@ -249,54 +251,65 @@ function ScanQR({
   }, []);
 
   const scanQRCode = useCallback(() => {
-    if (videoRef.current?.HAVE_ENOUGH_DATA && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
+    if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
       const context = canvas.getContext('2d');
+
+      if (!video.videoHeight) return;
 
       canvas.height = video.videoHeight;
       canvas.width = video.videoWidth;
 
       if (context) {
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-        const code = jsQR(imageData.data, imageData.width, imageData.height, {
-          inversionAttempts: "dontInvert",
-        });
-
-        if (code) {
-          const studentId = code.data;
-          const studentExists = students.some(s => s.id === studentId);
-
-          if (studentExists) {
-            onStudentIdentified(studentId);
-            const student = students.find(s => s.id === studentId);
-            toast({
-              title: 'QR Code Scanned',
-              description: `${student?.name} marked as present.`,
+        try {
+            const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: "dontInvert",
             });
-            setIsDialogOpen(false); 
-          } else {
-            toast({
-              variant: 'destructive',
-              title: 'Invalid QR Code',
-              description: 'This QR code does not correspond to any student.',
-            });
-          }
+
+            if (code) {
+                const studentId = code.data;
+                const studentExists = students.some(s => s.id === studentId);
+
+                if (studentExists) {
+                    onStudentIdentified(studentId);
+                    const student = students.find(s => s.id === studentId);
+                    toast({
+                        title: 'QR Code Scanned',
+                        description: `${student?.name} marked as present.`,
+                    });
+                    setIsDialogOpen(false); 
+                } else {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Invalid QR Code',
+                        description: 'This QR code does not correspond to any student.',
+                    });
+                }
+                stopScanning();
+            }
+        } catch (e) {
+            console.error('jsQR error:', e);
         }
       }
     }
     if (animationFrameId.current !== undefined) {
         animationFrameId.current = requestAnimationFrame(scanQRCode);
     }
-  }, [students, onStudentIdentified, toast]);
+  }, [students, onStudentIdentified, toast, stopScanning]);
   
   const getCameraStream = useCallback(async (mode: FacingMode) => {
+    stopScanning();
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
         if (videoRef.current) {
             videoRef.current.srcObject = stream;
-            videoRef.current.play();
+            videoRef.current.play().catch(e => {
+                console.error("Video play failed:", e);
+                setHasCameraPermission(false);
+            });
             animationFrameId.current = requestAnimationFrame(scanQRCode);
         }
         setHasCameraPermission(true);
@@ -304,12 +317,14 @@ function ScanQR({
         console.error('Error accessing camera:', error);
         setHasCameraPermission(false);
     }
-  }, [scanQRCode]);
+  }, [scanQRCode, stopScanning]);
 
 
   useEffect(() => {
     if (isDialogOpen) {
         getCameraStream(facingMode);
+    } else {
+        stopScanning();
     }
 
     return () => {
@@ -323,9 +338,6 @@ function ScanQR({
 
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
-    if (!open) {
-        stopScanning();
-    }
   }
 
   return (
@@ -386,16 +398,16 @@ export default function AttendancePage() {
   const availableSections = useMemo(() => [...new Set(students.filter(s => s.class === selectedClass).map(s => s.section))], [students, selectedClass]);
 
   useEffect(() => {
-    if (availableClasses.length > 0 && !availableClasses.includes(selectedClass)) {
-      setSelectedClass('');
+    if (availableClasses.length > 0 && !selectedClass) {
+      setSelectedClass(availableClasses[0]);
     }
   }, [availableClasses, selectedClass]);
-
+  
   useEffect(() => {
-    if (availableSections.length > 0 && !availableSections.includes(selectedSection)) {
-        setSelectedSection('');
+    if (availableSections.length > 0 && !selectedSection) {
+      setSelectedSection(availableSections[0]);
     } else if (availableSections.length === 0) {
-        setSelectedSection('');
+      setSelectedSection('');
     }
   }, [availableSections, selectedSection]);
 
@@ -457,12 +469,12 @@ export default function AttendancePage() {
                     <CardTitle>{t('filterBy')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <Select value={selectedClass} onValueChange={setSelectedClass}>
+                    <Select value={selectedClass} onValueChange={(value) => { setSelectedClass(value); setSelectedSection(''); }}>
                         <SelectTrigger>
                             <SelectValue placeholder={t('class')} />
                         </SelectTrigger>
                         <SelectContent>
-                           {availableClasses.map(c => <SelectItem key={c} value={c}>Class {c}</SelectItem>)}
+                           {availableClasses.map((c, index) => <SelectItem key={`${c}-${index}`} value={c}>Class {c}</SelectItem>)}
                         </SelectContent>
                     </Select>
                      <Select value={selectedSection} onValueChange={setSelectedSection} disabled={!selectedClass}>
@@ -470,7 +482,7 @@ export default function AttendancePage() {
                             <SelectValue placeholder={t('section')} />
                         </SelectTrigger>
                         <SelectContent>
-                           {availableSections.map(s => <SelectItem key={s} value={s}>Section {s}</SelectItem>)}
+                           {availableSections.map((s, index) => <SelectItem key={`${s}-${index}`} value={s}>Section {s}</SelectItem>)}
                         </SelectContent>
                     </Select>
                     <Button variant="outline" onClick={() => { setSelectedClass(''); setSelectedSection(''); }} disabled={!selectedClass && !selectedSection}>
@@ -538,5 +550,3 @@ export default function AttendancePage() {
     </div>
   );
 }
-
-    
