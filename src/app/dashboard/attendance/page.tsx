@@ -286,14 +286,13 @@ function ScanQR({
                 const studentExists = students.some(s => s.id === studentId);
                 
                 if (studentExists) {
-                    stopScanning();
                     onStudentIdentified(studentId);
                     const student = students.find(s => s.id === studentId);
                     toast({
                         title: 'QR Code Scanned',
                         description: `${student?.name} marked as present.`,
                     });
-                    setIsDialogOpen(false); 
+                    handleOpenChange(false); 
                 } else {
                     toast({
                         variant: 'destructive',
@@ -310,10 +309,12 @@ function ScanQR({
     if (animationFrameId.current !== undefined) {
         animationFrameId.current = requestAnimationFrame(scanQRCode);
     }
-  }, [students, onStudentIdentified, toast, stopScanning]);
+  }, [students, onStudentIdentified, toast]);
   
   const getCameraStream = useCallback(async (mode: FacingMode) => {
-    stopScanning();
+    if (animationFrameId.current) {
+        cancelAnimationFrame(animationFrameId.current);
+    }
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
         if (videoRef.current) {
@@ -329,24 +330,8 @@ function ScanQR({
         console.error('Error accessing camera:', error);
         setHasCameraPermission(false);
     }
-  }, [scanQRCode, stopScanning]);
+  }, [scanQRCode]);
 
-
-  useEffect(() => {
-    if (isDialogOpen) {
-        getCameraStream(facingMode);
-    } else {
-        stopScanning();
-    }
-
-    return () => {
-      stopScanning();
-    };
-  }, [isDialogOpen, facingMode, getCameraStream, stopScanning]);
-
-  const handleSwitchCamera = () => {
-    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
-  };
 
   const handleOpenChange = (open: boolean) => {
     setIsDialogOpen(open);
@@ -355,9 +340,23 @@ function ScanQR({
     }
   }
 
+  useEffect(() => {
+    if (isDialogOpen) {
+        getCameraStream(facingMode);
+    } else {
+        stopScanning();
+    }
+
+    return stopScanning;
+  }, [isDialogOpen, facingMode, getCameraStream, stopScanning]);
+
+  const handleSwitchCamera = () => {
+    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+  };
+
   return (
     <>
-      <Button onClick={() => setIsDialogOpen(true)} variant="outline" className="w-full">
+      <Button onClick={() => handleOpenChange(true)} variant="outline" className="w-full">
         <QrCode className="mr-2" />
         {t('scanQR')}
       </Button>
@@ -476,7 +475,7 @@ export default function AttendancePage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <ScanFace onStudentsIdentified={handleStudentsIdentified} />
-                    <ScanQR onStudentIdentified={(studentId) => handleStatusChange(studentId, true)} />
+                    <ScanQR onStudentIdentified={(studentId) => handleStudentsIdentified([studentId])} />
                 </CardContent>
             </Card>
             <Card>
@@ -565,5 +564,3 @@ export default function AttendancePage() {
     </div>
   );
 }
-
-    
