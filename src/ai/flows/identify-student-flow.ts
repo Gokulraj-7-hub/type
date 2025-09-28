@@ -48,7 +48,7 @@ const prompt = ai.definePrompt({
   name: 'identifyStudentPrompt',
   input: {schema: IdentifyStudentInputSchema},
   output: {schema: IdentifyStudentOutputSchema},
-  model: 'gemini-pro-vision',
+  model: 'googleai/gemini-pro-vision',
   prompt: `You are a highly accurate facial recognition system. Your task is to identify all students from a provided photo by comparing it against a list of registered students.
 
 Here is the photo of the people to identify:
