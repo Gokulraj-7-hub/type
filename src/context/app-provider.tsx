@@ -1,6 +1,7 @@
 
 'use client';
 
+import * as React from 'react';
 import type { UserRole, Student } from '@/lib/types';
 import { createContext, useState, useMemo, type ReactNode, useEffect } from 'react';
 import { getStudents as fetchStudents } from '@/services/student-service';
